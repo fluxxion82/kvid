@@ -421,3 +421,8 @@ All three are under 200 ms at p95 for embedding alone, on the older phone (the b
 | Emulator harness check | Not run: the local API 35 emulator's disk is full |
 
 The model files and the test APK are still on both phones under `/data/local/tmp/kvid-model-variants` (x86 fixtures) and `/data/local/tmp/kvid-arm-ref` (the arm64 fixtures for the three int8 variants). Nothing is waiting for either phone.
+
+## Added December 1, 2026: a possible fault in the "other app during the run" check
+
+Found during the answer-5 runs, see [driver-fault-2026-12-01.md](../2026-11-12-answer5/pixel4xl/driver-fault-2026-12-01.md). The driver's count of other apps resumed during a run read `dumpsys usagestats`, whose event times were one hour ahead of the phone's clock on the Pixel 4 XL on December 1. **If that was so in Phase B, the count looked at the hour before each run.** Whether it was so on November 9 to 11, on either phone, is not established. The checks of the app in front before and after each run are unaffected.
+

@@ -13,6 +13,8 @@ For "Measurements added for the targets in answer 5" in [docs/plans/mobile-index
 | `codex-review-2-2026-11-12.md`, `codex-review-2-prompt.txt` | Codex's second review: the fixes at `31f1e0c` and the revised documents. Local paths shortened as before |
 | `driver/` | The driver for the timed runs, as tried on the Pixel 4 XL. Serials are passed in the environment |
 | `plan.txt` | The run plan for the timed runs on the Pixel 4 XL at `5afdc3a`, committed before the first timed run and not changed afterwards |
+| `pixel4xl/driver-fault-2026-12-01.md` | A fault in the driver's foreground check, found after the first timed run: what it did, the fix, and what it may mean for Phase B |
+| `pixel4xl/baseline-session1.log` | Session 1's own baseline (threshold 30.4 °C) |
 | `pixel4xl/baseline-first.log` | The idle baseline that gives the plan's first cooling threshold (30.8 °C) |
 
 ## First smoke check (`6e41d47`)
@@ -132,5 +134,5 @@ What these lines show beyond the checker:
   - The Pixel 4 XL already had "stay awake while plugged in" on (as in Phase B), so no setting is changed.
   - The targets are written for a Pixel 8-class phone, so these runs cannot decide them. The plan words every figure as a Pixel 4 XL figure with the target beside it for reference.
 - **`plan.txt` is committed** with the first cooling threshold, 30.8 °C. Three of its points are the local session's and were not seen by the cloud session first: a new session starts no sooner than 4 hours after the previous one's last run (the phone stays attached); the baseline has to settle (last 15 readings within 1.0 °C); a run with the display not awake in any reading is excluded.
-- **The timed runs start after this commit.** Results are added here when they exist.
+- **The timed runs started at 01:53 UTC on December 1.** The first run was excluded by a fault in the driver's foreground check, which was then fixed (`pixel4xl/driver-fault-2026-12-01.md`); the campaign continues. Results are added here when they exist.
 - **The driver** (`driver/`): `campaign5.sh`, the settling condition and the display exclusion were added on December 1; the settling condition ran in the first baseline, the other two have not run on a phone before the campaign.
