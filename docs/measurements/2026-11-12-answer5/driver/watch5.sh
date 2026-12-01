@@ -8,14 +8,14 @@
 # front, the phone is not charging, the display is awake and skin lies in [first-1.5, first+0.5], the idle
 # levels whose threshold (idle + 0.5) is within 1.0 C of the first threshold. After WATCH_N (3) readings in
 # range in a row a session is tried. At most WATCH_TRIES (3) tries, a new one no sooner than WATCH_RETRY_S (2 h)
-# after the last ended with exit 8. Ends at WATCH_UNTIL (epoch s) or when campaign5.sh ends with another code.
+# after the last ended with exit 8, and none before WATCH_NOT_BEFORE. Ends at WATCH_UNTIL (epoch s) or when campaign5.sh ends with another code.
 set -u
 P=$(dirname "$0"); OUT=${OUT:?}; SERIAL=${SERIAL:?}; export OUT SERIAL
 STEP=${WATCH_STEP_S:-600}; N=${WATCH_N:-3}; TRIES=${WATCH_TRIES:-3}; RETRY=${WATCH_RETRY_S:-7200}
 UNTIL=${WATCH_UNTIL:?epoch seconds}; first=$(cat "$OUT/threshold-first.txt"); LOG="$OUT/idle-watch.log"
 lo=$(awk "BEGIN{printf \"%.1f\", $first-1.5}"); hi=$(awk "BEGIN{printf \"%.1f\", $first+0.5}")
 echo "$(date -u +%FT%TZ) watch starts: in range is skin $lo to $hi C, $N readings in a row, step ${STEP}s" >> "$LOG"
-row=0; tries=0; not_before=0
+row=0; tries=0; not_before=${WATCH_NOT_BEFORE:-0}   # epoch s; no session is tried before it (the 4-hour gap)
 while [ $(date +%s) -lt $UNTIL ]; do
   line=$($P/therm5.sh); st=$(echo "$line" | sed -n 's/.*thermal_status=\([0-9][0-9]*\).*/\1/p')
   if [ -z "$st" ]; then echo "$(date -u +%FT%TZ) no reading (phone not attached)" >> "$LOG"; row=0; sleep $STEP; continue; fi

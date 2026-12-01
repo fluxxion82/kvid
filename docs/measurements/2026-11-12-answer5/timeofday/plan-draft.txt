@@ -15,8 +15,11 @@ why
     The phone, attached and discharging slowly with the display on, charged by itself once that day, from
     81% to 99% (11:43 to 12:33 UTC); while it charged the idle skin reading rose by about 1.5 C. Charging is
     a second source of heat.
-    Index times in the warm session were within 1% of the evening session's for both configurations, with
+    Index times in the warm session were within 2% of the evening session's for both configurations, with
     more readings at thermal status 1. One block only; not a measurement of the effect.
+    At 22:40 UTC (2:40 p.m.) the idle phone, launcher in front and not charging, read 38.4 C skin and 35.6 C
+    battery, up from 32.0 C at 21:25; the campaign's fourth block could not start. The phone's first throttling
+    level begins at 40.0 C skin.
 
 question
   On the Pixel 4 XL, by how much do index time, edit latency, query latency, throttling and the lifecycle
@@ -115,7 +118,10 @@ cost
 open points, for the owner and the cloud session
   1. Slot times. The warmest hour of the office is not known to the local session; the idle readings of
      2026-12-01 rose sharply between 18:30 and 19:00 UTC (10:30 to 11 a.m.). If the afternoon is hotter, or the
-     sun reaches the desk at a known hour, the midday slot should move there.
+     sun reaches the desk at a known hour, the midday slot should move there. On 2026-12-01 the idle phone
+     was at 38.4 C at 2:40 p.m. A baseline counts only readings at thermal status 0, so in the hottest hours
+     a session may get no baseline at all; whether such a session is listed as "too hot to start" (a result
+     in itself) or the baseline rule is loosened for this study is to be decided.
   2. Two days or one. One day (four sessions, each configuration once per slot) costs half and cannot separate
      the room's effect from run order.
   3. The second run's fall-back gate (gate=settled). Without it a warming room makes the second run of the

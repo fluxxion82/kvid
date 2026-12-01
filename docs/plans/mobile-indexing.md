@@ -868,3 +868,24 @@ Records: [docs/measurements/2026-11-12-answer5](../measurements/2026-11-12-answe
   - `plan.txt`;
   - the owner's go-ahead.
 
+## Timed runs for the targets in answer 5, on the Pixel 4 XL (December 1, local session)
+
+Full record: `docs/measurements/2026-11-12-answer5/README.md`, "Results of the timed runs on the Pixel 4 XL"; plan: `plan.txt` there (committed before the first run, unchanged). Owner's decisions of December 1: the Pixel 8 is not used, the runs are made on the Pixel 4 XL, the display is held on. The targets are written for a Pixel 8-class phone, so **these runs do not decide them**; the figures below are Pixel 4 XL figures with the target beside them for reference.
+
+Three valid blocks over two sessions (six runs; every run checker OK, display awake, no other app in front). A is `bge-fp32` at 512 tokens, B is `bge-fp32` at 256 tokens.
+
+| | A | B | Reference (Pixel 8-class target) |
+|---|---|---|---|
+| 5,000 notes indexed | 900.1 to 905.9 s | 608.8 to 619.1 s | 300 s |
+| `edit_total` p95 per run | 631.1, 668.1, 652.8 ms | 427.0, 369.8, 361.3 ms | 200 ms |
+| `edit_total` p50 / p95, pooled over 600 edits | 129.5 / 659.8 ms | 132.3 / 382.0 ms | 200 ms p95 |
+| the same for notes of 1 to 64 tokens (333 edits) | 87.7 / 147.1 ms | 87.5 / 156.7 ms | |
+| `query_hybrid` p95, pooled over 600 queries | 169.1 ms | 173.5 ms | none |
+| `mem_lifecycle_peak_kb` (test process) | 532,689 to 556,034 KiB | 307,883 to 330,264 KiB | 488,281 KiB |
+
+- B against A on this phone: about 32% less index time, 42% lower edit p95, 41% lower process peak, the same query latency.
+- The edit p95 is set by long notes (A, over 256 tokens: 590.7 / 723.6 ms over 93 edits). Only the shortest bucket has a p95 under 200 ms.
+- Most of every index phase ran at the phone's first throttling level; the 300 s pause brought the phone back to status 0 before the queries in every run.
+- Excluded or not made: `b1-A` (a fault in the driver's foreground check, fixed; the same check was used in Phase B, see the caveat in the Phase B record); session 2's first try at 2 a.m. local (idle level 2.6 °C below the first, the plan's rule); block 4 (the idle phone was at 38.4 °C in the sun-warmed office in mid-afternoon and never reached the threshold). Block 4 is tried again in an evening session.
+- The owner noted that the office faces the sun and warms through the day. Session 2 ran with an idle level 1.0 °C above session 1's; its index times were within 2% of session 1's with more throttled readings. A draft plan for reruns at fixed times of day is at `docs/measurements/2026-11-12-answer5/timeofday/plan-draft.txt` (not in force).
+- Not done: any Pixel 8 run; the retained candidates; whole-app memory; display-off runs. The cloud session has not seen the choice of phone, three points of the plan, the driver fault or the way session 2's start was timed.
