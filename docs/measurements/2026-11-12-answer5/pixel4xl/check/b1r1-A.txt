@@ -1,0 +1,2 @@
+OK   docs/measurements/2026-11-12-answer5/pixel4xl/raw/b1r1-A.txt index
+exit=0

@@ -1,0 +1,4 @@
+2026-12-01T01:33:40Z session starts
+2026-12-01T01:53:45Z session threshold=30.4 first=30.8
+2026-12-01T02:18:43Z campaign stopped by the local session during the gate wait before b1r1-A (no run in progress): the driver's during-run foreground check was found to look at the wrong hour
+2026-12-01T02:19:17Z session resumed with threshold=30.4

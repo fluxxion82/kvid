@@ -1,0 +1,4 @@
+2026-12-01T02:15:49Z b1-A rc=5 another app in front status=[OK (1 test) INSTRUMENTATION_CODE: -1 ] started=2026-12-01T01:53:45Z
+2026-12-01T03:19:05Z b1r1-A rc=0 valid status=[OK (1 test) INSTRUMENTATION_CODE: -1 ] started=2026-12-01T02:57:02Z
+2026-12-01T04:10:53Z b1r1-B rc=0 valid status=[OK (1 test) INSTRUMENTATION_CODE: -1 ] started=2026-12-01T03:53:48Z
+2026-12-01T04:10:53Z b1 valid as b1r1
