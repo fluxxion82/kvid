@@ -1,6 +1,6 @@
-# Answer-5 measurements: smoke checks, Codex's review, run plan (November 12, 2026; no timed run yet)
+# Answer-5 measurements: smoke checks, Codex's reviews, run plan (November 12 to December 1, 2026; no timed run yet)
 
-For "Measurements added for the targets in answer 5" in [docs/plans/mobile-indexing.md](../../plans/mobile-indexing.md). Local session. Code: `phase-5-mobile-indexing` at `6e41d47` (first smoke check) and `31f1e0c` (second), clean tree each time. **Nothing here is a measurement result.** The first smoke check (`6e41d47`) found two reporting faults and Codex found the cause of one of them. The cloud session fixed them at `31f1e0c`; the second smoke check, below, passes on that commit. The timed runs still wait for a Pixel 8 idle baseline, the frozen plan and the owner's go-ahead.
+For "Measurements added for the targets in answer 5" in [docs/plans/mobile-indexing.md](../../plans/mobile-indexing.md). Local session. Code: `phase-5-mobile-indexing` at `6e41d47` (first smoke check), `31f1e0c` (second) and `5afdc3a` (third), clean tree each time. **Nothing here is a measurement result.** The first smoke check (`6e41d47`) found two reporting faults and Codex found the cause of one of them. The cloud session fixed them at `31f1e0c`, and the second smoke check passes on that commit. Codex's second review then found gaps in the checker and a fragile open mark; the cloud session fixed those at `5afdc3a`, and the third smoke check passes there. The timed runs still wait for the owner's decision on the display, a Pixel 8 idle baseline, the frozen plan and the owner's go-ahead.
 
 | File | Content |
 |---|---|
@@ -8,10 +8,11 @@ For "Measurements added for the targets in answer 5" in [docs/plans/mobile-index
 | `smoke-pixel4xl-tune.txt` | Raw `[kvid-embedding-tune]` line of one tuning run |
 | `smoke2-pixel4xl-index.txt`, `smoke2-pixel4xl-tune.txt` | Second smoke check, APK at `31f1e0c`: the `[kvid-index-measure]` line with its nine `[kvid-index-samples]` lines, and the `[kvid-embedding-tune]` line, as `logcat` printed them |
 | `smoke2-checker.txt` | Output of `check_measure_lines.py` (at `31f1e0c`) on the second smoke files, and on the first ones for comparison |
+| `smoke3-pixel4xl-index.txt`, `smoke3-pixel4xl-tune.txt`, `smoke3-checker.txt` | Third smoke check, APK at `5afdc3a`, and the output of the checker at `5afdc3a` on the third, second and first smoke files |
 | `codex-review-2026-11-12.md`, `codex-review-prompt.txt` | Codex's review of the measurement code, the retained candidates' quality and the notes-evaluation proposal, and the prompt it was given. Local paths are shortened to repository paths; nothing else is changed |
 | `codex-review-2-2026-11-12.md`, `codex-review-2-prompt.txt` | Codex's second review: the fixes at `31f1e0c` and the revised documents. Local paths shortened as before |
 | `driver/` | The driver for the timed runs, as tried on the Pixel 4 XL. Serials are passed in the environment |
-| `plan-draft.txt` | The run plan for the timed runs, a draft, revised for `31f1e0c`: the Pixel 8's first cooling value and the owner's go-ahead are not filled in |
+| `plan-draft.txt` | The run plan for the timed runs, a draft, revised for `5afdc3a`: the display decision, the Pixel 8's first cooling value and the owner's go-ahead are not filled in |
 
 ## First smoke check (`6e41d47`)
 
@@ -105,10 +106,28 @@ Answers to the questions in the prompt, in Codex's words shortened:
 - **Run-plan comments:** correct.
 - **Retained candidates:** the report's tables reproduce in memory, all three INCONCLUSIVE. The full qrels and `trec_eval` reproduction was not run (prepared datasets absent).
 
+## Third smoke check (`5afdc3a`)
+
+- **APK:** built at `5afdc3a` (clean tree) with `-Pkvid.deviceTestAbi=arm64-v8a`, sha256 `eca8ad1edf2a5b873117313d07354a65ab97470e629c2650f0e7036e00243cc0`.
+- **Device:** Pixel 4 XL, December 1, 00:25 to 00:27 UTC. The Pixel 8 was not attached. Another app was in front when the runs started; this is a smoke check, not a timed run.
+- **Runs:** the same two settings as the second smoke check. Both instrumentation runs ended `OK (1 test)`.
+- **Checker at `5afdc3a`** (`smoke3-checker.txt`):
+  - `OK` for the third smoke check's index line and tuning line;
+  - still `OK` for both lines of the second smoke check, as the cloud session saw;
+  - `FAIL` for both lines of the first smoke check, as it should.
+- **Checker's own tests:** `python3 -I -m unittest discover -s kvid-embed-onnx/scripts -p 'test_check_measure_lines.py'` runs 19 tests, all pass here.
+
+What these lines show beyond the checker:
+
+- `phase_start_s` starts `open:0.0` on both lines.
+- **`mem_boundary_samples` is 2 on the index line and 1 on the tuning line**, so reads spanning a phase change have now occurred on a device. On the tuning line one of them is the highest reading of the run: `mem_lifecycle_peak_kb` is 437,471 against `mem_peak_kb` 437,469, which is the documented behaviour (a spanning sample counts for the lifecycle only).
+- `mem_close_peak_kb` on the index line is 130,439 against `mem_after_close_kb` 95,263: this time a sample fell inside close. So the field is sometimes a reading during close and sometimes only the reading after it.
+- `mem_samples`: 512 in 64.5 s and 288 in 34.9 s, about eight per second as before.
+
 ## State
 
-- **The second smoke check passes.** Nothing was timed.
-- **Codex's second review has no P1.** Its code findings are about the checker (1, 4, 5, 6) and the open mark (7). Whether they are fixed before the timed runs is for the cloud session and the owner. A change to the test code means a new APK and a third smoke check; a change to the checker alone does not.
-- **Not done: the Pixel 8 idle baseline.** The phone was not attached on November 12 when the smoke check ran. The cooling value is measured at the start of the first session, as the plan says.
-- **The run plan is still a draft** (`plan-draft.txt`), revised for `31f1e0c`, the cloud session's comments and Codex's second review. It becomes `plan.txt` once the code is settled and the Pixel 8's first threshold is measured, and the timed runs start only after the owner's go-ahead.
-- **The driver for the timed runs is written** (`driver/`) and was tried on the Pixel 4 XL with a small setting. It is not yet tried on the Pixel 8.
+- **The third smoke check passes** on the APK the timed runs will use (`5afdc3a`). Nothing was timed.
+- **Open, the owner's decision:** whether the driver holds the display on during a run. As drafted it does not, as in Phase B, and the edits and queries then likely run with the display asleep. Holding it on changes a setting of the phone, which the local session does not do without the owner's word.
+- **Not done: the Pixel 8 idle baseline.** The phone was not attached when either the second or the third smoke check ran. The cooling value is measured at the start of the first session, as the plan says.
+- **The run plan is still a draft** (`plan-draft.txt`), revised for `5afdc3a` and the cloud session's comments. It becomes `plan.txt` once the display decision is made and the Pixel 8's first threshold is measured, and the timed runs start only after the owner's go-ahead.
+- **The driver** (`driver/`) was tried on the Pixel 4 XL with a small setting on November 12. It is not yet tried on the Pixel 8. Its `CHECKER` is the script at `5afdc3a`.

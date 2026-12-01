@@ -1,21 +1,21 @@
-DRAFT, revised 2026-11-12 (about 20:15Z and 20:30Z) for commit 31f1e0c and the cloud session's comments (docs/plans/mobile-indexing.md,
-"Reporting fixes after the smoke check and Codex's review"). Written before any timed run. Not in force until the
-open fields below are filled in, the file is committed as plan.txt, and the owner gives the go-ahead. plan.txt is
-not changed after its commit.
+DRAFT, last revised 2026-12-01 (UTC) for commit 5afdc3a and the cloud session's comments (docs/plans/mobile-indexing.md,
+"Checker and open-mark fixes after Codex's second review"). Earlier revisions: 2026-11-12, for 31f1e0c. Written
+before any timed run. Not in force until the open fields below are filled in, the file is committed as plan.txt,
+and the owner gives the go-ahead. plan.txt is not changed after its commit.
 
 open fields
+  display during a run: the owner's decision, see "every run". Decided before plan.txt is committed.
   cooling value, Pixel 8: from the baseline procedure below, at the start of the first session.
-  code after Codex's second review (codex-review-2-2026-11-12.md): no P1; the cloud session decides whether
-    the checker's gaps and the open mark (finding 7) are fixed before the runs. A new test commit means a new
-    APK and a third smoke check, and this draft is revised again before plan.txt is committed.
   owner's go-ahead: date and words.
 
 code and APK
-  phase-5-mobile-indexing at 31f1e0c (CI run 43272663200 green), clean tree.
+  phase-5-mobile-indexing at 5afdc3a (CI run 43335617072 green), clean tree.
   kvid-embed-onnx-androidTest.apk built with -Pkvid.deviceTestAbi=arm64-v8a,
-  sha256 e6963588ac128ca883739cdcd32b150986d6a474d782255a16e16d3b3b6748d5.
-  Smoke check on this APK: passed on the Pixel 4 XL, 2026-11-12 (smoke2-*.txt). If the code changes again, the APK
-  is rebuilt, the smoke check repeated, and this section rewritten before plan.txt is committed.
+  sha256 eca8ad1edf2a5b873117313d07354a65ab97470e629c2650f0e7036e00243cc0.
+  Smoke check on this APK: passed on the Pixel 4 XL, 2026-12-01 UTC (smoke3-*.txt). It is the third; the first two
+  were on 6e41d47 (two reporting faults) and 31f1e0c (passed; the open mark and the checker were then fixed).
+  If the code changes again, the APK is rebuilt, the smoke check repeated, and this section rewritten before
+  plan.txt is committed.
 
 every run
   KVID_INDEX_MEASURE=corpus=mixed+notes=5000+<configuration>+edits=200+queries=200+pause=300
@@ -23,21 +23,24 @@ every run
   Phase order in the test: open, index, pause, queries, edits, close.
   Fresh instrumentation process, same APK, model files as in Phase B. At the start of a run: launcher in front,
   screen on (the driver sends the wake key if it finds the screen off, and notes it), phone not charging (state
-  recorded in each gate line; a run does not start while it charges). The driver does not hold the screen on
-  during a run; the phone's own screen timeout applies, as in Phase B.
+  recorded in each gate line; a run does not start while it charges).
+  OPEN, owner's decision: as drafted, the driver does not hold the screen on during a run; the phone's own screen
+  timeout applies, as in Phase B, so the queries and edits likely run with the display asleep: they start about
+  14 minutes into a run on the 256-token configuration and about 18 on the baseline (Phase B indexing times
+  plus the 300 s pause), and the phone's screen timeout is not known to the driver. The 200 ms target describes a
+  foreground edit. Holding the display on would add heat and is a change to a setting of the phone, which the
+  local session does not make without the owner's word. Whichever is chosen is written here before the commit.
 
 captured per run
   adb logcat -d -s System.out | grep -E "\[kvid-(index-measure|index-samples|embedding-tune)\]"
   kept whole in one raw file per run: the result line and all its [kvid-index-samples] lines.
 
 checker, after every run and before the next one starts
-  python3 -I kvid-embed-onnx/scripts/check_measure_lines.py <the run's raw file>     (script at 31f1e0c)
+  python3 -I kvid-embed-onnx/scripts/check_measure_lines.py <the run's raw file>     (script at 5afdc3a; the
+  driver's CHECKER points at it)
   It must print OK. A failure is a harness fault, not an exclusion: the queue stops, nothing further is run, and
   the raw file and the checker's output go to the cloud session. The same holds for an instrumentation run that
   does not end "OK (1 test)".
-  Codex's second review found that the checker at 31f1e0c does not recompute the by-token-length percentiles.
-  Unless a later checker does, the analysis recomputes them from the edit_tokens and edit_total_ms samples and
-  compares them with the line; a difference is reported as a harness fault.
 
 configurations
   A  model=bge-fp32                 (baseline, 512 tokens)
@@ -78,8 +81,8 @@ thermal logging
   UTC. At each gate the phone-to-host offset is also recorded (phone epoch ms between two host readings).
   Alignment: a phase starts at open_epoch_ms + 1000 * its phase_start_s value, on the phone's clock. The reading
   reported for a phase start is the last one at or before that time, with its age in seconds.
-  Reported per run: thermal status and skin temperature at the start of the index, queries and edits phases, and
-  the number of readings at status 1 or above in each phase.
+  Reported per run: thermal status, skin temperature and display state (wake=, in every reading) at the start of
+  the index, queries and edits phases, and the number of readings at status 1 or above in each phase.
 
 reported per configuration (fixed now)
   edit_total p50 and p95 against 200 ms, overall and by token length:
@@ -87,6 +90,8 @@ reported per configuration (fixed now)
     pooled: the nearest-rank p95 over all counted calls of the configuration's valid runs (600 calls for three
     runs), computed from the edit_total_ms samples, shown beside each run's p95;
     by kind (put, update) from edit_kind, per run and pooled the same way.
+    Beside the edit latency of every run: whether the edits ran with the display awake or asleep, from the
+    readings during the edits phase.
   query_embed and query_hybrid p95, per run and pooled the same way, at query_store_notes notes. Described as
     warm calls on a synthetic vocabulary in rotated order, not as representative search latency.
   mem_lifecycle_peak_kb in KiB and decimal MB against 488,281 KiB, stated as a sampled test-process peak, with

@@ -852,3 +852,19 @@ These are corrected in the earlier sections and marked there:
   - `therm5.sh` already records `wake=` in every reading. Report it at the start of each phase beside the thermal status, and state beside the edit latency if the edits ran with the display asleep.
   - Keeping Phase B's practice is the owner's call. Holding the display on (for example `svc power stayon usb`) would add heat, and must be decided before `plan.txt` is committed, not after.
 - **Thermal alignment:** the phone's clock in the same adb call as each reading, and the offset at every run, is what the comments asked for. No other objection.
+
+## Third smoke check (December 1, local session)
+
+Records: [docs/measurements/2026-11-12-answer5](../measurements/2026-11-12-answer5/README.md) (`smoke3-*.txt`, the revised `plan-draft.txt`). **No timed run has been made.**
+
+- **Smoke check** (APK built at `5afdc3a`, sha256 `eca8ad1e…243cc0`; Pixel 4 XL, the Pixel 8 was not attached). Both instrumentation runs ended OK.
+  - The checker at `5afdc3a` prints `OK` for the index line and the tuning line, still `OK` for both lines of the second smoke check, and `FAIL` for both of the first. Its 19 unit tests pass.
+  - `mem_boundary_samples` is 2 and 1, so that path has now run on a device. On the tuning line a spanning sample is the run's highest reading (`mem_lifecycle_peak_kb` 437,471 against `mem_peak_kb` 437,469), as documented.
+  - On the index line a sample fell inside close this time (`mem_close_peak_kb` 130,439 against 95,263 after close).
+- **Run plan:** the draft now names `5afdc3a`, its APK and checker, drops the interim recomputation of the by-length percentiles, and reports the display state at each phase start and beside the edit latency.
+- **Open before step 3:**
+  - the owner's decision whether the driver holds the display on during a run;
+  - the Pixel 8 idle baseline;
+  - `plan.txt`;
+  - the owner's go-ahead.
+

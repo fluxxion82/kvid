@@ -1,0 +1,18 @@
+$ python3 -I kvid-embed-onnx/scripts/check_measure_lines.py docs/measurements/2026-11-12-answer5/smoke3-pixel4xl-index.txt   (script at 5afdc3a)
+OK   docs/measurements/2026-11-12-answer5/smoke3-pixel4xl-index.txt index
+exit=0
+$ python3 -I kvid-embed-onnx/scripts/check_measure_lines.py docs/measurements/2026-11-12-answer5/smoke3-pixel4xl-tune.txt   (script at 5afdc3a)
+OK   docs/measurements/2026-11-12-answer5/smoke3-pixel4xl-tune.txt tune
+exit=0
+
+The same script (5afdc3a) on the second smoke files (APK at 31f1e0c):
+OK   docs/measurements/2026-11-12-answer5/smoke2-pixel4xl-index.txt index
+exit=0
+OK   docs/measurements/2026-11-12-answer5/smoke2-pixel4xl-tune.txt tune
+exit=0
+
+and on the first smoke files (APK at 6e41d47), which must fail:
+FAIL docs/measurements/2026-11-12-answer5/smoke-pixel4xl-index.txt index: open_epoch_ms missing or implausible: None; phase_start_s lists ['index', 'pause', 'ed
+exit=1
+FAIL docs/measurements/2026-11-12-answer5/smoke-pixel4xl-tune.txt tune: open_epoch_ms missing or implausible: None; phase_start_s missing; mem_peak is sampled-1
+exit=1
