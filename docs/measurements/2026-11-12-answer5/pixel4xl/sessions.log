@@ -4,3 +4,7 @@
 2026-12-01T02:19:17Z session resumed with threshold=30.4
 2026-12-01T06:01:08Z session ended rc=9
 2026-12-01T06:01:08Z waiting 14400s before the next session
+2026-12-01T10:01:08Z session starts
+2026-12-01T10:21:13Z session threshold=28.2 first=30.8
+2026-12-01T10:21:13Z session not run: threshold 28.2 against first 30.8
+2026-12-01T10:21:13Z session ended rc=8
