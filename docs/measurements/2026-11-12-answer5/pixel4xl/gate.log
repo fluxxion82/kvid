@@ -1,3 +1,5 @@
 2026-12-01T01:53:45Z gate label=b1-A waited_s=0 gate=ok skin_max=30.4 front=launcher phone_ms=1796090026402 battery_c=26.9 thermal_status=0 skin_c=29.8 charge_status=5 level=100 wake=Awake
 2026-12-01T02:57:02Z gate label=b1r1-A waited_s=2265 gate=ok skin_max=30.4 front=launcher phone_ms=1796093823116 battery_c=27.6 thermal_status=0 skin_c=30.4 charge_status=4 level=99 wake=Awake
 2026-12-01T03:53:48Z gate label=b1r1-B waited_s=2083 gate=ok skin_max=30.4 front=launcher phone_ms=1796097229585 battery_c=27.6 thermal_status=0 skin_c=30.4 charge_status=4 level=97 wake=Awake
+2026-12-01T04:54:21Z gate label=b2-B waited_s=2608 gate=ok skin_max=30.4 front=launcher phone_ms=1796100862426 battery_c=27.8 thermal_status=0 skin_c=30.4 charge_status=4 level=95 wake=Awake
+2026-12-01T05:39:08Z gate label=b2-A waited_s=1658 gate=ok skin_max=30.4 front=launcher phone_ms=1796103549665 battery_c=27.8 thermal_status=0 skin_c=30.4 charge_status=4 level=93 wake=Awake
