@@ -43,6 +43,7 @@ while read -r block order <&3; do
       case $rc in
         0) ;;
         2) echo "$block $tag phone left during $c" >> "$OUT/blocks-excluded"; exit 2;;
+        4) echo "$block $tag display not awake during $c" >> "$OUT/blocks-excluded"; ok=0; break;;
         5) echo "$block $tag another app in front during $c" >> "$OUT/blocks-excluded"; ok=0; break;;
         7) echo "$block $tag settings of $c differ from the queue's" >> "$OUT/blocks-excluded"; ok=0; break;;
         *) echo "HARNESS FAULT rc=$rc at $tag-$c: stopping"; exit $rc;;

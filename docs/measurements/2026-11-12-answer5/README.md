@@ -1,6 +1,6 @@
 # Answer-5 measurements: smoke checks, Codex's reviews, run plan (November 12 to December 1, 2026; no timed run yet)
 
-For "Measurements added for the targets in answer 5" in [docs/plans/mobile-indexing.md](../../plans/mobile-indexing.md). Local session. Code: `phase-5-mobile-indexing` at `6e41d47` (first smoke check), `31f1e0c` (second) and `5afdc3a` (third), clean tree each time. **Nothing here is a measurement result.** The first smoke check (`6e41d47`) found two reporting faults and Codex found the cause of one of them. The cloud session fixed them at `31f1e0c`, and the second smoke check passes on that commit. Codex's second review then found gaps in the checker and a fragile open mark; the cloud session fixed those at `5afdc3a`, and the third smoke check passes there. The timed runs still wait for the owner's decision on the display, a Pixel 8 idle baseline, the frozen plan and the owner's go-ahead.
+For "Measurements added for the targets in answer 5" in [docs/plans/mobile-indexing.md](../../plans/mobile-indexing.md). Local session. Code: `phase-5-mobile-indexing` at `6e41d47` (first smoke check), `31f1e0c` (second) and `5afdc3a` (third), clean tree each time. **Nothing here is a measurement result.** The first smoke check (`6e41d47`) found two reporting faults and Codex found the cause of one of them. The cloud session fixed them at `31f1e0c`, and the second smoke check passes on that commit. Codex's second review then found gaps in the checker and a fragile open mark; the cloud session fixed those at `5afdc3a`, and the third smoke check passes there. The owner then decided to hold the display on and to make the runs on the Pixel 4 XL, not the Pixel 8. The timed runs still wait for that phone's idle baseline, the frozen plan and the owner's go-ahead.
 
 | File | Content |
 |---|---|
@@ -12,7 +12,7 @@ For "Measurements added for the targets in answer 5" in [docs/plans/mobile-index
 | `codex-review-2026-11-12.md`, `codex-review-prompt.txt` | Codex's review of the measurement code, the retained candidates' quality and the notes-evaluation proposal, and the prompt it was given. Local paths are shortened to repository paths; nothing else is changed |
 | `codex-review-2-2026-11-12.md`, `codex-review-2-prompt.txt` | Codex's second review: the fixes at `31f1e0c` and the revised documents. Local paths shortened as before |
 | `driver/` | The driver for the timed runs, as tried on the Pixel 4 XL. Serials are passed in the environment |
-| `plan-draft.txt` | The run plan for the timed runs, a draft, revised for `5afdc3a`: the display decision, the Pixel 8's first cooling value and the owner's go-ahead are not filled in |
+| `plan-draft.txt` | The run plan for the timed runs, a draft, rewritten for the Pixel 4 XL at `5afdc3a`: the cooling value and the owner's go-ahead are not filled in |
 
 ## First smoke check (`6e41d47`)
 
@@ -127,7 +127,9 @@ What these lines show beyond the checker:
 ## State
 
 - **The third smoke check passes** on the APK the timed runs will use (`5afdc3a`). Nothing was timed.
-- **Open, the owner's decision:** whether the driver holds the display on during a run. As drafted it does not, as in Phase B, and the edits and queries then likely run with the display asleep. Holding it on changes a setting of the phone, which the local session does not do without the owner's word.
-- **Not done: the Pixel 8 idle baseline.** The phone was not attached when either the second or the third smoke check ran. The cooling value is measured at the start of the first session, as the plan says.
-- **The run plan is still a draft** (`plan-draft.txt`), revised for `5afdc3a` and the cloud session's comments. It becomes `plan.txt` once the display decision is made and the Pixel 8's first threshold is measured, and the timed runs start only after the owner's go-ahead.
-- **The driver** (`driver/`) was tried on the Pixel 4 XL with a small setting on November 12. It is not yet tried on the Pixel 8. Its `CHECKER` is the script at `5afdc3a`.
+- **Owner's decisions of December 1:** the display is held on during a run, and **the Pixel 8 is not used; the runs are made on the Pixel 4 XL.**
+  - The Pixel 4 XL already had "stay awake while plugged in" on (as in Phase B), so no setting is changed.
+  - The targets are written for a Pixel 8-class phone, so these runs cannot decide them. The plan words every figure as a Pixel 4 XL figure with the target beside it for reference.
+- **The run plan is still a draft** (`plan-draft.txt`), rewritten for the Pixel 4 XL. On a phone that stays attached a session cannot be an attachment, so a new session starts no sooner than 4 hours after the previous one's last run. The baseline also has to settle (last 15 readings within 1.0 °C), and a run with the display not awake in any reading is excluded. These three points are the local session's and have not been seen by the cloud session.
+- **In progress:** the Pixel 4 XL's idle baseline. `plan.txt` is committed once its threshold is known, and the timed runs start only after the owner's go-ahead.
+- **The driver** (`driver/`) was tried on the Pixel 4 XL with a small setting on November 12. `campaign5.sh`, the settling condition and the display exclusion were added on December 1 and have not been run on a phone.

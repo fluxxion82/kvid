@@ -4,7 +4,8 @@
 #   $OUT/raw/<label>.txt      the logcat lines of the three kvid tags, as printed (result line and samples lines)
 #   $OUT/thermal/<label>.txt  thermal readings before, every 15 s during, and after, each with host UTC and phone_ms
 #   $OUT/check/<label>.txt    the checker's output and exit status
-# Exit: 0 valid, 1 instrumentation failed, 2 phone left, 5 another app in front, 6 checker failed,
+# Exit: 0 valid, 1 instrumentation failed, 2 phone left, 4 display not awake in a reading (only with
+#       REQUIRE_AWAKE=1), 5 another app in front, 6 checker failed,
 #       7 the line's settings differ from the queue's.
 set -u
 SERIAL=${SERIAL:?}; OUT=${OUT:?}; CHECKER=${CHECKER:?}; export SERIAL
@@ -44,6 +45,7 @@ else
   if [ $crc -ne 0 ]; then rc=6; why="checker failed"
   elif ! grep -qF " config=$setting " "$OUT/raw/$label.txt"; then rc=7; why="settings differ from the queue's"
   elif [ "$fg0" != launcher ] || [ "$fg1" != launcher ] || [ "$other" != 0 ]; then rc=5; why="another app in front"
+  elif [ "${REQUIRE_AWAKE:-0}" = 1 ] && grep -E '^(before|during|after) .*thermal_status=[0-9]' "$T" | grep -vq 'wake=Awake'; then rc=4; why="display not awake in a reading"
   fi
 fi
 echo "$(date -u +%FT%TZ) $label rc=$rc $why status=[$status] started=$start" >> "$OUT/runs.log"

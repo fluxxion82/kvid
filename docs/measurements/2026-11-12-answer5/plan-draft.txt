@@ -1,118 +1,135 @@
-DRAFT, last revised 2026-12-01 (UTC) for commit 5afdc3a and the cloud session's comments (docs/plans/mobile-indexing.md,
-"Checker and open-mark fixes after Codex's second review"). Earlier revisions: 2026-11-12, for 31f1e0c. Written
-before any timed run. Not in force until the open fields below are filled in, the file is committed as plan.txt,
-and the owner gives the go-ahead. plan.txt is not changed after its commit.
+DRAFT, last revised 2026-12-01 (UTC) after the owner's two decisions of that day: the Pixel 8 is not used and
+the runs are made on the Pixel 4 XL; the display is held on during a run. Earlier revisions: 2026-11-12 (for
+31f1e0c) and 2026-12-01 (for 5afdc3a and the cloud session's comments, docs/plans/mobile-indexing.md, "Checker
+and open-mark fixes after Codex's second review"). Written before any timed run. Not in force until the open
+fields below are filled in, the file is committed as plan.txt, and the owner gives the go-ahead. plan.txt is not
+changed after its commit.
 
 open fields
-  display during a run: the owner's decision, see "every run". Decided before plan.txt is committed.
-  cooling value, Pixel 8: from the baseline procedure below, at the start of the first session.
+  cooling value, Pixel 4 XL: from the baseline procedure below.
   owner's go-ahead: date and words.
+
+phone
+  Pixel 4 XL (Android 13, Snapdragon 855), the only phone of these runs. The Pixel 8 is not used (owner,
+  2026-12-01), so step 3 of the cloud session's brief is made on this phone and what was its step 5 is the whole
+  campaign.
+  The targets are written for a Pixel 8-class phone. These runs cannot decide them. Every figure is reported as
+  a Pixel 4 XL figure, with the target beside it for reference, and no result of these runs is worded as a pass
+  or a fail of a target. In Phase B this phone indexed 5,000 notes in 896 s (baseline) and 607 s (256 tokens),
+  against 838 and 765 s, and 521 s, on the Pixel 8.
 
 code and APK
   phase-5-mobile-indexing at 5afdc3a (CI run 43335617072 green), clean tree.
   kvid-embed-onnx-androidTest.apk built with -Pkvid.deviceTestAbi=arm64-v8a,
-  sha256 eca8ad1edf2a5b873117313d07354a65ab97470e629c2650f0e7036e00243cc0.
-  Smoke check on this APK: passed on the Pixel 4 XL, 2026-12-01 UTC (smoke3-*.txt). It is the third; the first two
+  sha256 eca8ad1edf2a5b873117313d07354a65ab97470e629c2650f0e7036e00243cc0; the package installed on the phone has
+  the same sha256 (read on the phone, 2026-12-01).
+  Smoke check on this APK: passed on this phone, 2026-12-01 UTC (smoke3-*.txt). It is the third; the first two
   were on 6e41d47 (two reporting faults) and 31f1e0c (passed; the open mark and the checker were then fixed).
-  If the code changes again, the APK is rebuilt, the smoke check repeated, and this section rewritten before
-  plan.txt is committed.
+  If the code changes again, the APK is rebuilt, the smoke check repeated, and a new plan written; runs made
+  under this plan are then not pooled with later ones.
 
 every run
   KVID_INDEX_MEASURE=corpus=mixed+notes=5000+<configuration>+edits=200+queries=200+pause=300
   queries=200 is kept: a multiple of 4, so each of the four query call orders is used 50 times.
   Phase order in the test: open, index, pause, queries, edits, close.
   Fresh instrumentation process, same APK, model files as in Phase B. At the start of a run: launcher in front,
-  screen on (the driver sends the wake key if it finds the screen off, and notes it), phone not charging (state
-  recorded in each gate line; a run does not start while it charges).
-  OPEN, owner's decision: as drafted, the driver does not hold the screen on during a run; the phone's own screen
-  timeout applies, as in Phase B, so the queries and edits likely run with the display asleep: they start about
-  14 minutes into a run on the 256-token configuration and about 18 on the baseline (Phase B indexing times
-  plus the 300 s pause), and the phone's screen timeout is not known to the driver. The 200 ms target describes a
-  foreground edit. Holding the display on would add heat and is a change to a setting of the phone, which the
-  local session does not make without the owner's word. Whichever is chosen is written here before the commit.
+  display on, phone not charging (state recorded in each gate line; a run does not start while it charges).
+
+display (owner, 2026-12-01: held on)
+  The phone's "stay awake while plugged in" setting was already on when read on 2026-12-01
+  (stay_on_while_plugged_in=7), as it was in Phase B. The driver changes no setting. The display therefore stays
+  on for the whole run, edits and queries included. Brightness is the phone's own.
+  Every thermal reading carries wake=. A run with any reading whose display state is not Awake is excluded.
 
 captured per run
   adb logcat -d -s System.out | grep -E "\[kvid-(index-measure|index-samples|embedding-tune)\]"
   kept whole in one raw file per run: the result line and all its [kvid-index-samples] lines.
 
 checker, after every run and before the next one starts
-  python3 -I kvid-embed-onnx/scripts/check_measure_lines.py <the run's raw file>     (script at 5afdc3a; the
-  driver's CHECKER points at it)
-  It must print OK. A failure is a harness fault, not an exclusion: the queue stops, nothing further is run, and
-  the raw file and the checker's output go to the cloud session. The same holds for an instrumentation run that
-  does not end "OK (1 test)".
+  python3 -I check_measure_lines.py <the run's raw file>
+  The script is kvid-embed-onnx/scripts/check_measure_lines.py at 5afdc3a, copied once before the first run
+  (sha256 42c8d0a9a28de7c2ad6afba1826338b252dbe57a7a8edfd06b90c1feac908f92); the driver's CHECKER points at the
+  copy. It must print OK. A failure is a harness fault, not an exclusion: the queue stops, nothing further is
+  run, and the raw file and the checker's output go to the cloud session. The same holds for an
+  instrumentation run that does not end "OK (1 test)".
 
 configurations
   A  model=bge-fp32                 (baseline, 512 tokens)
   B  model=bge-fp32+maxTokens=256   (the only candidate whose quality passed)
 
-unit and order (step 3, Pixel 8)
+unit and order
   The unit is a block of two runs, one per configuration. Order by block: AB, BA, AB, BA.
-  At least three valid blocks, over at least two sessions; the fourth if the phone is available.
-  A session is one attachment of the phone. At most two valid blocks in one session, so that three blocks
-  always span two sessions.
+  At least three valid blocks, over at least two sessions; the fourth if the phone stays available.
+  A session starts with its own baseline. This phone stays attached, so a session is not an attachment: a new
+  session starts no sooner than 4 hours after the previous session's last run ended. At most two valid blocks
+  in one session, so that three blocks always span two sessions.
   A block that loses a run is listed as excluded and repeated whole under a new label (b1, b1r1, b1r2), at
   most three attempts per block; its remaining runs are not made.
-  Roughly 45 to 60 minutes per run with its cooling wait, so a block needs about two hours of attachment.
+  Expected per run on this phone: about 21 minutes for A and 16 for B (Phase B indexing times, the 300 s
+  pause, and the queries and edits), plus the cooling wait before it.
 
-cooling rule (fixed here; do not reuse either Phase B rule for the Pixel 8)
-  Baseline at the start of each session: phone at its charge limit and not charging, launcher in front, screen on,
-  nothing run by the driver for at least 20 minutes, VIRTUAL-SKIN read every 60 s.
+cooling rule (fixed here; Phase B's 30.5 C rule for this phone is not reused)
+  Baseline at the start of each session: launcher in front, display on, phone not charging, nothing run by the
+  driver for at least 20 minutes, sdm-therm-monitor read every 60 s.
   A reading counts when the thermal status is 0, the launcher is in front and the phone is not charging; a
-  reading that does not count restarts the count. The baseline ends after 21 counted readings in a row; if that
-  does not happen within 2 hours the session is not run. A screen found off gets the wake key and is noted.
+  reading that does not count restarts the count. The baseline ends after 21 counted readings in a row of which
+  the last 15 lie within 1.0 C of each other (a phone that is still cooling keeps the baseline going); if that
+  does not happen within 2 hours the session is not run.
   Idle level = median of the last 15 readings. Threshold = idle level + 0.5 C, rounded to 0.1 C.
   A run starts only at thermal status 0 with skin at or below the threshold; gate timer 2 hours.
-  The threshold of a later session is computed the same way and recorded. If it differs from the first session's
-  by more than 1.0 C the session is not run and that is reported. No other change to the rule; if the phone
-  cannot reach it, the runs are not made.
+  The first threshold is the one in "open fields", measured before this plan is committed. Every session's own
+  threshold is computed the same way and recorded, and it is the one that session's runs use. If it differs
+  from the first threshold by more than 1.0 C the session is not run and that is reported. No other change to
+  the rule; if the phone cannot reach it, the runs are not made.
 
 exclusions (decided by these rules only, never by a result)
   another app in front before, during or after the run (driver's check);
   a start outside the rule, or while charging;
   the phone leaving during the run (no line);
-  a line whose settings differ from the queue's.
+  a line whose settings differ from the queue's;
+  a thermal reading during the run with the display not awake.
   Excluded runs keep their raw lines and are listed with the reason.
   A checker failure is not on this list: see "checker".
 
 thermal logging
-  Battery and skin temperature and thermal status before, every 15 s during, and after each run. Every reading is
-  stamped with the phone's clock (epoch ms, `date +%s%3N` in the same adb shell call as the reading) and with host
-  UTC. At each gate the phone-to-host offset is also recorded (phone epoch ms between two host readings).
+  Battery and skin temperature, thermal status and display state before, every 15 s during, and after each run.
+  Every reading is stamped with the phone's clock (epoch ms, `date +%s%3N` in the same adb shell call as the
+  reading) and with host UTC. At the start of each run the phone-to-host offset is also recorded (phone epoch ms
+  between two host readings).
   Alignment: a phase starts at open_epoch_ms + 1000 * its phase_start_s value, on the phone's clock. The reading
   reported for a phase start is the last one at or before that time, with its age in seconds.
-  Reported per run: thermal status, skin temperature and display state (wake=, in every reading) at the start of
-  the index, queries and edits phases, and the number of readings at status 1 or above in each phase.
+  Reported per run: thermal status, skin temperature and display state at the start of the index, queries and
+  edits phases, and the number of readings at status 1 or above in each phase.
 
 reported per configuration (fixed now)
-  edit_total p50 and p95 against 200 ms, overall and by token length:
+  edit_total p50 and p95, with 200 ms beside them for reference, overall and by token length:
     per run, from the result line;
     pooled: the nearest-rank p95 over all counted calls of the configuration's valid runs (600 calls for three
     runs), computed from the edit_total_ms samples, shown beside each run's p95;
     by kind (put, update) from edit_kind, per run and pooled the same way.
-    Beside the edit latency of every run: whether the edits ran with the display awake or asleep, from the
-    readings during the edits phase.
+    Beside the edit latency of every run: the display state during the edits phase (awake, by this plan).
   query_embed and query_hybrid p95, per run and pooled the same way, at query_store_notes notes. Described as
     warm calls on a synthetic vocabulary in rotated order, not as representative search latency.
-  mem_lifecycle_peak_kb in KiB and decimal MB against 488,281 KiB, stated as a sampled test-process peak, with
-    mem_samples and mem_boundary_samples per run.
-  index_total_ms per run, against 300 s; every run listed, with range.
+  mem_lifecycle_peak_kb in KiB and decimal MB, with 488,281 KiB beside it for reference, stated as a sampled
+    test-process peak, with mem_samples and mem_boundary_samples per run.
+  index_total_ms per run, with 300 s beside it for reference; every run listed, with range.
   Three or four runs per configuration give no useful interval; differences between A and B under 10% are
-  called inconclusive. The targets are judged per run and all runs are shown.
+  called inconclusive. All runs are shown.
 
-optional parts
-  step 4 (owner's choice; quality INCONCLUSIVE, labelled so in every table): C model=bge-fp32+maxTokens=128,
-    D model=minilm-fp32+maxTokens=256, E model=minilm-fp32+maxTokens=128; blocks of three runs in the orders
-    CDE, DEC, ECD; same rule, same exclusions, same captures and checker.
-  step 5: step 3 on the Pixel 4 XL with the same baseline procedure on that phone (sensor sdm-therm-monitor);
-    reported separately, never pooled.
+optional, not part of this plan unless the owner asks
+  the retained candidates on this phone (quality INCONCLUSIVE, labelled so in every table):
+    C model=bge-fp32+maxTokens=128, D model=minilm-fp32+maxTokens=256, E model=minilm-fp32+maxTokens=128;
+    blocks of three runs in the orders CDE, DEC, ECD; same rule, same exclusions, same captures and checker.
+
+not made: any run on the Pixel 8 (owner, 2026-12-01).
 
 driver
-  docs/measurements/2026-11-12-answer5/driver/: chain5.sh (one session: baseline5.sh, then queue5.sh), run5.sh
-  (one run: thermal log, raw file, checker), therm5.sh, with blocks-step3.txt and configs-step3.txt.
-  Tried on the Pixel 4 XL on 2026-11-12 with a 300-note setting and a 15 s baseline: one run valid with its
-  checker output and thermal log, then the gate timer (set to 60 s) ran out on a warm phone. No result of that
-  trial is kept. Not yet tried on the Pixel 8 (Android 17): `date +%s%3N` and the gate there are checked in the
-  first baseline, before any run.
+  docs/measurements/2026-11-12-answer5/driver/: campaign5.sh (sessions with the 4-hour gap), chain5.sh (one
+  session: baseline5.sh, then queue5.sh), run5.sh (one run: thermal log, raw file, checker), therm5.sh, with
+  blocks-step3.txt and configs-step3.txt. SKIN_SENSOR=sdm-therm-monitor for this phone.
+  Tried on this phone on 2026-11-12 with a 300-note setting and a 15 s baseline: one run valid with its checker
+  output and thermal log, then the gate timer (set to 60 s) ran out on a warm phone. No result of that trial is
+  kept. Since then: the settling condition in baseline5.sh, the display exclusion in run5.sh and campaign5.sh.
 
-not covered by these runs: whole-app memory, screen-off and background runs, energy.
+not covered by these runs: the targets on a Pixel 8-class phone, whole-app memory, display-off and background
+runs, energy.
