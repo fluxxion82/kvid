@@ -1,13 +1,19 @@
-DRAFT, last revised 2026-12-01 (UTC) after the owner's two decisions of that day: the Pixel 8 is not used and
-the runs are made on the Pixel 4 XL; the display is held on during a run. Earlier revisions: 2026-11-12 (for
-31f1e0c) and 2026-12-01 (for 5afdc3a and the cloud session's comments, docs/plans/mobile-indexing.md, "Checker
-and open-mark fixes after Codex's second review"). Written before any timed run. Not in force until the open
-fields below are filled in, the file is committed as plan.txt, and the owner gives the go-ahead. plan.txt is not
-changed after its commit.
+RUN PLAN for the answer-5 runs on the Pixel 4 XL. Committed 2026-12-01T01:33:24Z, before any timed run, and not changed after
+this commit. It follows the owner's two decisions of 2026-12-01: the Pixel 8 is not used and the runs are made
+on the Pixel 4 XL; the display is held on during a run. Drafts of this file: 2026-11-12 (for 31f1e0c) and
+2026-12-01 (for 5afdc3a and the cloud session's comments, docs/plans/mobile-indexing.md, "Checker and open-mark
+fixes after Codex's second review").
 
-open fields
-  cooling value, Pixel 4 XL: from the baseline procedure below.
-  owner's go-ahead: date and words.
+fields filled in at the commit
+  first cooling threshold, Pixel 4 XL: 30.8 C. Baseline of 2026-12-01, 01:12 to 01:33 UTC
+    (pixel4xl/baseline-first.log): 21 counted readings in a row, the last 15 between 30.1 and 30.7 C, median
+    30.30 C. Before them the phone was charging (01:00 to 01:11) and another app was in front at one reading
+    (01:10); those readings did not count. The skin reading was still falling slowly at the end (30.7 to 30.1 C
+    over the 15), inside the 1.0 C the rule allows.
+  owner's go-ahead: 2026-12-01, "Yes, start", in answer to "Start the timed runs on the Pixel 4 XL as soon as
+    plan.txt is committed?"
+  not seen by the cloud session before the commit: the choice of phone, the 4-hour session gap, the settling
+    condition of the baseline and the display exclusion.
 
 phone
   Pixel 4 XL (Android 13, Snapdragon 855), the only phone of these runs. The Pixel 8 is not used (owner,
@@ -77,7 +83,7 @@ cooling rule (fixed here; Phase B's 30.5 C rule for this phone is not reused)
   does not happen within 2 hours the session is not run.
   Idle level = median of the last 15 readings. Threshold = idle level + 0.5 C, rounded to 0.1 C.
   A run starts only at thermal status 0 with skin at or below the threshold; gate timer 2 hours.
-  The first threshold is the one in "open fields", measured before this plan is committed. Every session's own
+  The first threshold is the one at the top of this file, measured before this plan was committed. Every session's own
   threshold is computed the same way and recorded, and it is the one that session's runs use. If it differs
   from the first threshold by more than 1.0 C the session is not run and that is reported. No other change to
   the rule; if the phone cannot reach it, the runs are not made.
@@ -126,7 +132,8 @@ not made: any run on the Pixel 8 (owner, 2026-12-01).
 driver
   docs/measurements/2026-11-12-answer5/driver/: campaign5.sh (sessions with the 4-hour gap), chain5.sh (one
   session: baseline5.sh, then queue5.sh), run5.sh (one run: thermal log, raw file, checker), therm5.sh, with
-  blocks-step3.txt and configs-step3.txt. SKIN_SENSOR=sdm-therm-monitor for this phone.
+  blocks-step3.txt and configs-step3.txt. SKIN_SENSOR=sdm-therm-monitor and REQUIRE_AWAKE=1 for this phone.
+  analyze5.py makes the tables from the driver's files; it was tried on the third smoke check's line.
   Tried on this phone on 2026-11-12 with a 300-note setting and a 15 s baseline: one run valid with its checker
   output and thermal log, then the gate timer (set to 60 s) ran out on a warm phone. No result of that trial is
   kept. Since then: the settling condition in baseline5.sh, the display exclusion in run5.sh and campaign5.sh.
