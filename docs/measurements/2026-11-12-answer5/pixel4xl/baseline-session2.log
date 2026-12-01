@@ -1,0 +1,22 @@
+2026-12-01T19:03:14Z phone_ms=1796151795704 battery_c=27.7 thermal_status=0 skin_c=30.7 charge_status=4 level=84 wake=Awake front=launcher counted_in_a_row=1
+2026-12-01T19:04:15Z phone_ms=1796151855902 battery_c=27.8 thermal_status=0 skin_c=30.6 charge_status=4 level=84 wake=Awake front=launcher counted_in_a_row=2
+2026-12-01T19:05:15Z phone_ms=1796151916119 battery_c=27.9 thermal_status=0 skin_c=30.4 charge_status=4 level=83 wake=Awake front=launcher counted_in_a_row=3
+2026-12-01T19:06:15Z phone_ms=1796151976364 battery_c=27.9 thermal_status=0 skin_c=31.2 charge_status=4 level=83 wake=Awake front=launcher counted_in_a_row=4
+2026-12-01T19:07:15Z phone_ms=1796152036574 battery_c=28.0 thermal_status=0 skin_c=30.8 charge_status=4 level=83 wake=Awake front=launcher counted_in_a_row=5
+2026-12-01T19:08:16Z phone_ms=1796152096803 battery_c=28.0 thermal_status=0 skin_c=30.7 charge_status=4 level=83 wake=Awake front=launcher counted_in_a_row=6
+2026-12-01T19:09:16Z phone_ms=1796152157022 battery_c=28.1 thermal_status=0 skin_c=31.0 charge_status=4 level=83 wake=Awake front=launcher counted_in_a_row=7
+2026-12-01T19:10:16Z phone_ms=1796152217250 battery_c=28.1 thermal_status=0 skin_c=30.9 charge_status=4 level=83 wake=Awake front=launcher counted_in_a_row=8
+2026-12-01T19:11:16Z phone_ms=1796152277482 battery_c=28.1 thermal_status=0 skin_c=30.7 charge_status=4 level=83 wake=Awake front=launcher counted_in_a_row=9
+2026-12-01T19:12:16Z phone_ms=1796152337694 battery_c=28.2 thermal_status=0 skin_c=30.7 charge_status=4 level=83 wake=Awake front=launcher counted_in_a_row=10
+2026-12-01T19:13:17Z phone_ms=1796152397906 battery_c=28.2 thermal_status=0 skin_c=30.9 charge_status=4 level=83 wake=Awake front=launcher counted_in_a_row=11
+2026-12-01T19:14:17Z phone_ms=1796152458140 battery_c=28.2 thermal_status=0 skin_c=30.8 charge_status=4 level=83 wake=Awake front=launcher counted_in_a_row=12
+2026-12-01T19:15:17Z phone_ms=1796152518363 battery_c=28.3 thermal_status=0 skin_c=30.8 charge_status=4 level=83 wake=Awake front=launcher counted_in_a_row=13
+2026-12-01T19:16:17Z phone_ms=1796152578572 battery_c=28.3 thermal_status=0 skin_c=30.9 charge_status=4 level=83 wake=Awake front=launcher counted_in_a_row=14
+2026-12-01T19:17:18Z phone_ms=1796152638786 battery_c=28.4 thermal_status=0 skin_c=30.9 charge_status=4 level=83 wake=Awake front=launcher counted_in_a_row=15
+2026-12-01T19:18:18Z phone_ms=1796152699017 battery_c=28.3 thermal_status=0 skin_c=31.3 charge_status=4 level=83 wake=Awake front=launcher counted_in_a_row=16
+2026-12-01T19:19:18Z phone_ms=1796152759223 battery_c=28.4 thermal_status=0 skin_c=31.0 charge_status=4 level=83 wake=Awake front=launcher counted_in_a_row=17
+2026-12-01T19:20:18Z phone_ms=1796152819455 battery_c=28.4 thermal_status=0 skin_c=31.0 charge_status=4 level=83 wake=Awake front=launcher counted_in_a_row=18
+2026-12-01T19:21:18Z phone_ms=1796152879680 battery_c=28.4 thermal_status=0 skin_c=31.0 charge_status=4 level=83 wake=Awake front=launcher counted_in_a_row=19
+2026-12-01T19:22:19Z phone_ms=1796152939907 battery_c=28.5 thermal_status=0 skin_c=31.0 charge_status=4 level=83 wake=Awake front=launcher counted_in_a_row=20
+2026-12-01T19:23:19Z phone_ms=1796153000133 battery_c=28.4 thermal_status=0 skin_c=31.0 charge_status=4 level=83 wake=Awake front=launcher counted_in_a_row=21
+2026-12-01T19:23:19Z baseline: idle_median_last15=30.90 min_last15=30.7 max_last15=31.3 threshold=31.4
