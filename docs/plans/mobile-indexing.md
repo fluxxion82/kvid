@@ -889,3 +889,46 @@ Three valid blocks over two sessions (six runs; every run checker OK, display aw
 - Excluded or not made: `b1-A` (a fault in the driver's foreground check, fixed; the same check was used in Phase B, see the caveat in the Phase B record); session 2's first try at 2 a.m. local (idle level 2.6 °C below the first, the plan's rule); block 4 (the idle phone was at 38.4 °C in the sun-warmed office in mid-afternoon and never reached the threshold). Block 4 is tried again in an evening session.
 - The owner noted that the office faces the sun and warms through the day. Session 2 ran with an idle level 1.0 °C above session 1's; its index times were within 2% of session 1's with more throttled readings. A draft plan for reruns at fixed times of day is at `docs/measurements/2026-11-12-answer5/timeofday/plan-draft.txt` (not in force).
 - Not done: any Pixel 8 run; the retained candidates; whole-app memory; display-off runs. The cloud session has not seen the choice of phone, three points of the plan, the driver fault or the way session 2's start was timed.
+
+## Cloud session's review of the timed runs on the Pixel 4 XL (December 2, cloud session)
+
+Full text: [cloud-review-2026-12-02.md](../measurements/2026-11-12-answer5/cloud-review-2026-12-02.md). A prompt for Codex is beside it (`codex-review-3-prompt.txt`). Nothing was run on a device, and no default changed.
+
+- **The results reproduce.** Every figure of the results section was recomputed from the raw lines and thermal logs with separate code, and the checker passes all seven raw files.
+- **The deviations are acceptable as recorded:**
+  - the phone and the display held on (owner's decisions);
+  - the three plan points (the 4-hour gap, the settling baseline, the display exclusion);
+  - `b1-A` kept excluded after the fault in the foreground check;
+  - the check changed during the campaign;
+  - session 2 timed by the idle temperature.
+
+  Both sessions were held to idle levels within 1.0 °C of each other, so they repeat one condition and do not sample the room's range.
+- **Corrections asked of the results section:**
+  - `b3-B` charged for about 30 s in its pause;
+  - "throttled" should read "at thermal status 1", with the early and late rates beside it (throughput fell 7 to 13% in A and 0 to 9% in B);
+  - the by-length table compares unlike buckets for 129 to 256 tokens;
+  - about a third of all edits exceed 200 ms in both configurations (33.2% and 35.5%), so B lowers the height of the tail, not its share;
+  - the index-phase memory peaks (545 to 547 MB for A, 315 to 327 MB for B) are tighter than the lifecycle peaks and should be shown beside them;
+  - the README's title still says no timed run exists.
+- **A finding the runs make visible: store work in the edit path.**
+  - Each edit is a write followed by `indexVectors` for one note, the only way the store offers today.
+  - About 40 to 55 ms of each edit, at the median, is neither the embedding nor the write. Embedding alone took 23.6 ms at p50 for notes of up to 64 tokens in Phase B on this phone; `edit_save` now takes 74 to 77 ms.
+  - Every such call walks the live notes to find the one just written, and counts them twice for its report. A JVM check shows the save growing with the store: 11.5, 17.3 and 35.0 ms at 500, 5,000 and 20,000 notes.
+  - The store's share of an edit, not the embedding, is what puts notes of 65 to 128 tokens over 200 ms on this phone. How much of it is the growing part is not measured on the phone.
+  - A change in `kvid-core` could remove the growing part. That is an owner decision; nothing was changed.
+- **Phase B's during-run count.**
+  - Phase B's own logs hold two Pixel 8 runs with another app in front at the end and a count of 0, so a zero count there is not evidence of an undisturbed run.
+  - One exclusion rests on the count alone: the Pixel 8's one-thread run at 512 tokens.
+  - No Phase B conclusion depends on the count. The Pixel 4 XL's 5,000-note times are now repeated with a checked foreground reading (896 then, 900 to 906 s now; 607 then, 609 to 619 s now).
+- **The time-of-day draft:**
+  - fix the slot times from one full day of the idle log;
+  - list a phone too hot for a baseline as a result, and name a ceiling at which a run is abandoned;
+  - run two days, both configurations if the phone time is free, or A alone if the cost must be halved;
+  - keep the 1.0 °C baseline span and record the slope;
+  - accept the fall-back gate;
+  - flag runs with charging readings.
+- **For the owner's decisions:**
+  - **5-minute goal:** unchanged on firmer numbers. No configuration whose quality passed meets it on either phone.
+  - **256 tokens:** the device evidence is repeated and all in one direction, and the 512-token baseline exceeds the 500 MB reference in every 5,000-note run on both phones. The cloud session recommends deciding before publishing, and considering 256 tokens now as a default the notes evaluation can still reverse.
+  - **200 ms edit target:** state it per note length and with a store size, and look at the store-side cost first.
+  - **No Pixel 8 run:** the targets name a Pixel 8-class phone, so they stay undecided until one is measured or they are restated.

@@ -1,0 +1,48 @@
+Review read-only, high effort. Report findings as P1/P2/P3 with file:line, and say what you ran or
+recomputed. Your two earlier reviews are codex-review-2026-11-12.md and codex-review-2-2026-11-12.md in
+docs/measurements/2026-11-12-answer5/ on branch `planning`. Treat every claim below as a claim to check.
+
+Context: the answer-5 timed runs were made on a Pixel 4 XL on December 1 (owner's decisions: no Pixel 8
+run, display held on). Code: phase-5-mobile-indexing at 5afdc3a. Records: docs/measurements/2026-11-12-answer5/
+(plan.txt, README.md "Results of the timed runs on the Pixel 4 XL", pixel4xl/, driver/, timeofday/). The
+cloud session's review of them is cloud-review-2026-12-02.md in the same directory.
+
+A. Results against the raw files.
+   - Recompute from pixel4xl/raw/ and pixel4xl/thermal/: index times; edit_total per run and pooled (600
+     edits per configuration), by token length and by kind; the four query series; the lifecycle and
+     index-phase memory peaks; thermal status, skin temperature and display at each phase start; readings
+     at status 1 per phase. Compare with README.md and pixel4xl/analysis.md.
+   - Run kvid-embed-onnx/scripts/check_measure_lines.py (at 5afdc3a) on the seven raw files.
+   - Is anything in the results section, or in the summary at the end of docs/plans/mobile-indexing.md,
+     worded more strongly than six runs on one phone allow? Is every figure labelled as a Pixel 4 XL
+     figure, with no pass or fail of a target?
+
+B. The run plan and its deviations (plan.txt, pixel4xl/driver-fault-2026-12-01.md, README.md "State").
+   - Were the runs made under plan.txt as committed (c98fc80)? List every departure.
+   - b1-A was excluded by a faulty foreground check and kept excluded. Is that the right treatment?
+   - The driver's check was changed during the campaign (usagestats to the event log). Does driver/fg.sh
+     and driver/run5.sh now implement the plan's rule correctly? Can it miss or invent a disturbance?
+   - Session 2's start was timed by driver/watch5.sh on the idle temperature. Does that bias any reported
+     figure? What should the results say about it?
+
+C. The cloud session's review (cloud-review-2026-12-02.md). Check in particular:
+   - b3-B charged for two readings during its pause; b1-A ran at charge_status=5.
+   - The lifecycle memory peak falls in the queries phase in several runs; the index-phase peaks are tighter.
+   - The paired comparison of edits whose input is the same under A and B (notes up to 256 tokens), and
+     the like-for-like table for 129 to 256 tokens.
+   - Section 2: the reading of Phase B's `### foreground:` lines (docs/measurements/2026-11-09-phase-b/),
+     the two Pixel 8 runs with another app in front at the end and a count of 0, and the claim that no
+     Phase B conclusion depends on the during-run count. Look for a conclusion that does depend on it.
+   - Section 4, the store work in the edit path: in kvid-core/src/commonMain/kotlin/com/kvid/store/Kvid.kt
+     at 5afdc3a, does every indexVectors(maxDocuments = 1) call walk the live notes (pendingInputs) and
+     count them twice (vectorStatus)? Is the comparison with Phase B's embedding-only latency fair? Is the
+     conclusion about notes of 65 to 128 tokens supported, and is the suggested fix sound?
+   - The recommendations on the 5-minute goal, the 256-token default and a per-length 200 ms target: does
+     each follow from the evidence, and is any of them a waiver of the frozen quality rule?
+
+D. The time-of-day draft (timeofday/plan-draft.txt) and section 3 of the cloud review.
+   - Can the design answer its question? What would you cut or add?
+   - Slot times, one day or two, one configuration or both, the fall-back gate, the baseline span, a phone
+     too hot for a baseline, charging, and a ceiling at which a run is abandoned.
+
+No device is available to you; do not run Gradle or device tests. Do not modify files.

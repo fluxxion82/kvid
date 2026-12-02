@@ -439,6 +439,18 @@ At this size exact search is well within interactive latency on every target, so
   - query and search p95 at 5,000 notes;
   - memory sampled from before the model opens.
 
+**Mobile indexing study, answer-5 timed runs on the Pixel 4 XL (December 1 to 2).** Persisted-edit latency, query latency and lifecycle memory at 5,000 notes, for the 512-token baseline (A) and the 256-token limit (B). Six valid runs over two sessions ([results](measurements/2026-11-12-answer5/README.md), [cloud session's review](measurements/2026-11-12-answer5/cloud-review-2026-12-02.md)). By the owner's decision no Pixel 8 run was made, so these are Pixel 4 XL figures and decide no target.
+- **Indexing 5,000 notes:** 900 to 906 s for A and 609 to 619 s for B, repeating Phase B on this phone.
+- **Edit, write to saved vector, p95:** 631 to 668 ms for A and 361 to 427 ms for B. Only notes of up to 64 tokens are under 200 ms (147 to 157 ms). About a third of all edits exceed 200 ms in both.
+- **Memory, sampled test-process peak:** 545 to 569 MB for A, above the 500 MB reference in every run; 315 to 338 MB for B.
+- **Query p95 at 5,000 notes:** about 170 ms for hybrid search in both, on a synthetic vocabulary.
+- **Found in review:** about 40 to 55 ms of each edit is store work that is neither the embedding nor the write. Part of it grows with the number of notes, because `indexVectors` for one note walks and counts the whole store. A `kvid-core` change could remove that part; it waits on the owner.
+- **Open for the owner:**
+  - whether to adopt 256 tokens before the notes evaluation;
+  - how to restate the 5-minute goal and the 200 ms edit target;
+  - whether a Pixel 8 campaign is made;
+  - the time-of-day reruns (a draft plan exists).
+
 Next steps (ADR 0002 accepted; the tokenizer and the JVM/Android embedder are done and reviewed, October 25). Merging `phase-5-onnx-embedder` waits for the local agent's sign-off on `0d85781` (owner, October 25). Then two tracks run in parallel. The [mobile indexing study](plans/mobile-indexing.md) is reviewed by Codex first, then the cloud session measures quality and JVM speed and the local agent measures devices. [iOS through cinterop](plans/ios-embedder.md) is planned and implemented by the local agent; then iOS through cinterop; then an evaluation corpus to measure semantic and hybrid retrieval and tune fusion; then semantic search in the sample.
 
 **Exit criterion:** semantic retrieval improves a representative evaluation corpus and has explicit model compatibility and resource costs.
