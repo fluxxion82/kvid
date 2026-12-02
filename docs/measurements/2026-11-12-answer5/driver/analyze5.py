@@ -4,6 +4,10 @@
 Reads raw/<label>.txt (result line and samples lines), thermal/<label>.txt and runs.log. A run is used when
 runs.log lists its block as valid under that label's tag. Percentiles are nearest-rank, as in the test and in
 check_measure_lines.py. Pooled figures are over all counted calls of a configuration's valid runs.
+
+The tables from "Memory by phase" on were added on December 2, 2026, after the cloud session's review
+(cloud-review-2026-12-02.md): index-phase peaks, charge state, status changes, edits over 200 ms, and the
+comparison of A and B on the same notes. Those that compare A with B need configurations named A and B.
 """
 import math, os, re, sys
 
@@ -44,9 +48,9 @@ def read_raw(path):
 def read_thermal(path):
     readings = []
     for line in open(path):
-        m = re.match(r"(before|during|after) .*phone_ms=(\d+) .*thermal_status=(\d+) skin_c=([0-9.]+) .*wake=(\S*)", line)
+        m = re.match(r"(before|during|after) .*phone_ms=(\d+) .*thermal_status=(\d+) skin_c=([0-9.]+) charge_status=(\d+) level=(\d+) wake=(\S*)", line)
         if m:
-            readings.append((int(m.group(2)), int(m.group(3)), float(m.group(4)), m.group(5)))
+            readings.append((int(m.group(2)), int(m.group(3)), float(m.group(4)), m.group(7), int(m.group(5)), int(m.group(6))))
     return readings
 
 
@@ -60,7 +64,7 @@ def at_start(readings, start):
     before = [r for r in readings if r[0] <= start]
     if not before:
         return "no reading"
-    ms, status, skin, wake = before[-1]
+    ms, status, skin, wake = before[-1][:4]
     return f"{status}, {skin:.1f}, {wake} ({(start - ms) / 1000:.0f} s)"
 
 
@@ -156,6 +160,110 @@ def main(out):
         print(f"| {cfg} | {min(idx):.1f} to {max(idx):.1f} | {min(p95):.1f} to {max(p95):.1f} | {min(mem):,} to {max(mem):,} | "
               f"{'all above' if min(mem) > TARGET_KIB else 'all at or below' if max(mem) <= TARGET_KIB else 'mixed'} |")
 
+    review_tables(runs, cfgs)
+
+
+MEM_PHASES = ("open", "index", "pause", "queries", "edits", "close")
+
+
+def review_tables(runs, cfgs):
+    print("\n### Memory by phase, KiB; the lifecycle peak is the largest of them\n")
+    print("| Run | Index-phase peak, `mem_peak_kb` (MB) | pause | queries | edits | Lifecycle peak | Phase of the lifecycle peak | Late against early notes/s |")
+    print("|---|---|---|---|---|---|---|---|")
+    for label, _, f, _, _ in runs:
+        peaks = {n: int(f[f"mem_{n}_peak_kb"]) for n in MEM_PHASES if f.get(f"mem_{n}_peak_kb", "none") != "none"}
+        life = int(f["mem_lifecycle_peak_kb"])
+        where = [n for n, v in peaks.items() if v == life] or ["a reading between phases"]
+        kib = int(f["mem_peak_kb"])
+        fall = 100 * (1 - float(f["late_notes_per_s"]) / float(f["early_notes_per_s"]))
+        print(f"| {label} | {kib:,} ({kib * 1024 / 1e6:.0f}) | {peaks.get('pause', 0):,} | {peaks.get('queries', 0):,} | {peaks.get('edits', 0):,} | "
+              f"{life:,} | {', '.join(where)} | {fall:.1f}% lower |")
+
+    print("\n### Charge state and battery, from the thermal readings (charge_status 2 is charging, 4 not charging, 5 full)\n")
+    print("| Run | Level, first to last reading | Readings by charge_status | Charging readings by phase | Highest battery C |")
+    print("|---|---|---|---|---|")
+    for label, _, f, _, _ in runs:
+        ph = phases(f)
+        readings = read_charge(label)
+        by = {}
+        for r in readings:
+            by[r[1]] = by.get(r[1], 0) + 1
+        charging = {}
+        for ms, chg, _, _ in readings:
+            if chg == 2:
+                name = next((n for n, (a, b) in ph.items() if a <= ms < b), "outside the run")
+                charging[name] = charging.get(name, 0) + 1
+        print(f"| {label} | {readings[0][2]} to {readings[-1][2]} | " + ", ".join(f"{k}: {v}" for k, v in sorted(by.items())) + " | "
+              + (", ".join(f"{k}: {v}" for k, v in charging.items()) or "none") + f" | {max(r[3] for r in readings):.1f} |")
+
+    ups, downs, coolest = [], [], None
+    for _, _, _, _, readings in runs:
+        for a, b in zip(readings, readings[1:]):
+            if a[1] == 0 and b[1] >= 1:
+                ups.append(b[2])
+            if a[1] >= 1 and b[1] == 0:
+                downs.append(b[2])
+        for r in readings:
+            if r[1] >= 1 and (coolest is None or r[2] < coolest):
+                coolest = r[2]
+    print("\n### Thermal status changes between successive readings (15 s apart), skin C at the later reading\n")
+    print(f"- status 0 to 1: {len(ups)} changes, at {min(ups):.1f} to {max(ups):.1f}")
+    print(f"- status 1 to 0: {len(downs)} changes, at {min(downs):.1f} to {max(downs):.1f}")
+    print(f"- coolest reading at status 1: {coolest:.1f}")
+
+    if cfgs != ["A", "B"]:
+        return
+    a_runs = [r for r in runs if r[1] == "A"]
+    b_runs = [r for r in runs if r[1] == "B"]
+    ta = [int(v) for v in a_runs[0][3]["edit_tokens"]]
+    assert all([int(v) for v in r[3]["edit_tokens"]] == ta for r in a_runs), "A runs edit different notes"
+    assert all([int(v) for v in r[3]["edit_tokens"]] == [min(t, 256) for t in ta] for r in b_runs), "B runs do not edit A's notes cut to 256"
+    groups = [("1 to 64", 1, 64), ("65 to 128", 65, 128), ("129 to 256", 129, 256), ("over 256 (cut to 256 in B)", 257, math.inf), ("all", 1, math.inf)]
+
+    def pooled(mine, low, high):
+        return [float(v) for r in mine for v, t in zip(r[3]["edit_total_ms"], ta) if low <= t <= high]
+
+    print("\n### edit_total pooled, A and B on the same notes (grouped by the note's token count under A)\n")
+    print("Every run edits the same 200 notes; B's token counts are A's cut to 256.\n")
+    print("| Notes, tokens | Edits | A p50 / p95 ms | B p50 / p95 ms | A over 200 ms | B over 200 ms |")
+    print("|---|---|---|---|---|---|")
+    for name, low, high in groups:
+        a, b = pooled(a_runs, low, high), pooled(b_runs, low, high)
+        share = lambda v: f"{100 * sum(1 for x in v if x > 200) / len(v):.1f}%"
+        print(f"| {name} | {len(a)} | {pct(a)} | {pct(b)} | {share(a)} | {share(b)} |")
+    over128 = sum(1 for t in ta if t > 128)
+    over256 = sum(1 for t in ta if t > 256)
+    print(f"\nNotes over 128 tokens: {over128} of {len(ta)} edits per run ({100 * over128 / len(ta):.1f}%); over 256: {over256} ({100 * over256 / len(ta):.1f}%).")
+
+    print("\n### edit_save, B minus A within a block, for the notes whose input is the same under both (up to 256 tokens)\n")
+    print("| Block | Edits | Median of B minus A, ms | B slower by more than 50 ms | A slower by more than 50 ms |")
+    print("|---|---|---|---|---|")
+    blocks = {}
+    for r in runs:
+        blocks.setdefault(r[0].rsplit("-", 1)[0], {})[r[1]] = r
+    for tag in sorted(blocks):
+        if set(blocks[tag]) != {"A", "B"}:
+            continue
+        sa = [float(v) for v in blocks[tag]["A"][3]["edit_save_ms"]]
+        sb = [float(v) for v in blocks[tag]["B"][3]["edit_save_ms"]]
+        diff = sorted(y - x for x, y, t in zip(sa, sb, ta) if t <= 256)
+        mid = len(diff) // 2
+        median = diff[mid] if len(diff) % 2 else (diff[mid - 1] + diff[mid]) / 2
+        print(f"| {tag} | {len(diff)} | {median:+.1f} | {sum(1 for d in diff if d > 50)} | {sum(1 for d in diff if d < -50)} |")
+
+
+CHARGE_DIR = None
+
+
+def read_charge(label):
+    out = []
+    for line in open(os.path.join(CHARGE_DIR, label + ".txt")):
+        m = re.match(r"(before|during|after) .*phone_ms=(\d+) battery_c=([0-9.]+) .*charge_status=(\d+) level=(\d+) ", line)
+        if m:
+            out.append((int(m.group(2)), int(m.group(4)), int(m.group(5)), float(m.group(3))))
+    return out
+
 
 if __name__ == "__main__":
+    CHARGE_DIR = os.path.join(sys.argv[1], "thermal")
     main(sys.argv[1])

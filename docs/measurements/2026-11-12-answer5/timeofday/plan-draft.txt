@@ -1,29 +1,42 @@
 DRAFT, not in force. Run plan for time-of-day reruns on the Pixel 4 XL. Written 2026-12-01 by the local session
 at the owner's request ("we can do reruns at different times in the day to help quantify", then "Draft the
-plan"). Not seen by the cloud session. No run is made under it until it is committed as timeofday/plan.txt with
-the open points below settled; after that commit it is not changed.
+plan"). Revised 2026-12-02 after the cloud session's review (cloud-review-2026-12-02.md, section 3); the lines
+that changed are marked "(review)". No run is made under it until it is committed as timeofday/plan.txt with
+the open points at the end answered by the owner, among them the ceiling at which a run is abandoned; after
+that commit it is not changed.
 
 why
   The owner's office faces the sun, so the air around the phone warms through the day (owner, 2026-12-01). The
-  answer-5 campaign (plan.txt) ran one session in the evening and one late in the morning and holds every
-  session to a threshold within 1.0 C of the first one, so it says little about how much a warmer or cooler
-  room changes the figures. These reruns measure that on this phone.
+  answer-5 campaign (plan.txt) held both of its sessions to idle levels within 1.0 C of each other, so it is a
+  repeat under similar conditions and says little about how much a warmer or cooler room changes the figures.
+  These reruns measure that on this phone.
   What was seen on 2026-12-01 (pixel4xl/, UTC; local time is UTC-8):
     idle skin level, display on: 27.7 C at 10:01 to 10:21 (2 a.m.); 28.6 to 29.1 C from 13:20 to 18:20
     (5 to 10 a.m.); 30.7 to 31.3 C at 19:03 to 19:23 (11 a.m.); 29.9 to 30.3 C at 01:12 to 01:53 (5 to 6 p.m.).
     A session whose baseline was 2.6 C below the first was not run, by plan.txt's rule.
     The phone, attached and discharging slowly with the display on, charged by itself once that day, from
-    81% to 99% (11:43 to 12:33 UTC); while it charged the idle skin reading rose by about 1.5 C. Charging is
-    a second source of heat.
+    81% to 99% (11:43 to 12:33 UTC); while it charged the idle skin reading rose by about 1.5 C. It also
+    charged for two readings (about 30 s) during the pause of run b3-B. Charging is a second source of heat.
     Index times in the warm session were within 2% of the evening session's for both configurations, with
     more readings at thermal status 1. One block only; not a measurement of the effect.
-    At 22:40 UTC (2:40 p.m.) the idle phone, launcher in front and not charging, read 38.4 C skin and 35.6 C
-    battery, up from 32.0 C at 21:25; the campaign's fourth block could not start. The phone's first throttling
-    level begins at 40.0 C skin.
+    The afternoon, the phone idle, launcher in front, not charging: 32.0 C at 21:25 (1:25 p.m., read by hand
+    while the gate waited for block 4), 38.4 C at 22:40 (gate.log), then in pixel4xl/idle-watch.log 39.8 C at
+    22:51, 40.6 C at 23:01 and 39.9 C at 23:11, both at THERMAL STATUS 1 with nothing running, then 37.3 to
+    35.8 C until 00:01 (4 p.m.), the last reading before the phone was detached. Battery up to 36.6 C. The
+    campaign's fourth block could not start.
+    Status 1 begins when skin reaches 40.0 C and ends only at about 38.0 C.
+
+what to expect (review)
+  The cloud session's view, from the two sessions so far: between night, morning and evening the index-time
+  differences will most likely be under this plan's own 5% line. A larger effect, if there is one, is in the
+  hot afternoon, which is also where a session may not start at all. The A-against-B result has not moved with
+  the room so far (index-time ratios 0.673, 0.683, 0.683). The study cannot decide a target. Its use is to
+  say how far figures from this phone in this room can be compared across hours. It costs phone time, not
+  people's time; whether that is worth it is the owner's to judge (open point 1).
 
 question
-  On the Pixel 4 XL, by how much do index time, edit latency, query latency, throttling and the lifecycle
-  memory peak of configurations A and B change between the coolest and the warmest hours of this room?
+  On the Pixel 4 XL, by how much do index time, edit latency, query latency, thermal status and the memory
+  peaks of configurations A and B change between the coolest and the warmest hours of this room?
   These are Pixel 4 XL figures in one room. They do not decide the Pixel 8-class targets and are not worded
   as a pass or a fail of a target.
 
@@ -32,14 +45,33 @@ unchanged from plan.txt (read there, not repeated here)
   KVID_INDEX_MEASURE=corpus=mixed+notes=5000+<configuration>+edits=200+queries=200+pause=300;
   configurations A (model=bge-fp32) and B (model=bge-fp32+maxTokens=256); display held on; captures; the
   checker and what a checker failure or a non-OK instrumentation run means (harness fault: stop, report to the
-  cloud session); thermal logging every 15 s on the phone's clock; the foreground check from the phone's event
-  log (driver as fixed on 2026-12-01).
+  cloud session), except a run the driver itself abandons at the ceiling below; thermal logging every 15 s on
+  the phone's clock.
 
-slots (fixed by the clock, never by a temperature or a result)
-  Four slots a day, two days in a row, eight sessions, sixteen runs:
+foreground check (review: named here so that the plan and the driver say the same thing from the start)
+  The check of this plan is the phone's event log: `logcat -b events -v epoch`, lines `wm_set_resumed_activity`
+  for anything other than the launcher or the test, between the run's start and end on the phone's clock
+  (driver/fg.sh as fixed on 2026-12-01), with the app in front before and after the run from
+  `dumpsys activity`. `dumpsys usagestats` is not used. If the event log no longer covers a run's start, the
+  run is excluded as not checkable.
+
+idle log day, before the slots are fixed (review)
+  One complete day (24 hours) of the 10-minute idle log, with the phone on the desk, attached, display on and
+  not used, before any run of the study. The log of 2026-12-01 does not cover a full day (it starts at
+  10:23 UTC, has two sessions in it and ends at 00:01 UTC on December 2).
+  From that day the four slot times are chosen, by idle temperature only: the coolest hour, the hottest hour
+  in which the idle level is reasonably flat (20 minutes within 1.0 C), and two between them. A slot is not
+  put on a slope: on 2026-12-01 the idle reading rose 6.4 C between 1:25 and 2:40 p.m., so a baseline taken
+  there is not a level.
+  The choice is made before any run of the study and uses no result. The times are then written into this
+  plan before it is committed.
+
+slots (fixed by the clock once chosen, never by a temperature on the day or by a result)
+  Four slots a day, two days in a row, eight sessions, sixteen runs. Provisional times, to be replaced from
+  the idle log day:
     night    10:00 UTC (2 a.m. local)
     morning  16:00 UTC (8 a.m.)
-    midday   21:00 UTC (1 p.m.)
+    midday   21:00 UTC (1 p.m.)     likely to move: it lies on the afternoon's slope
     evening  02:00 UTC (6 p.m.)
   A session's baseline starts at the slot time. It starts late, at most 90 minutes, only when the previous
   session has not ended or its last run ended less than 2 hours before; later than that the slot is missed and
@@ -47,31 +79,66 @@ slots (fixed by the clock, never by a temperature or a result)
   One block per session: day 1 night AB, morning BA, midday AB, evening BA; day 2 the reverse, so every slot
   has each configuration once first and once second.
   The first slot after the commit of plan.txt is day 1's; the days need not start at night.
+  Two days, both configurations (review: the cloud session's answer; one day leaves one run per cell and the
+  rule for a visible difference below cannot be applied). If the cost must be halved, A alone on both days.
 
 baseline, each session
-  As in plan.txt (one reading every 60 s; a reading counts at thermal status 0, launcher in front, not
-  charging; 21 counted readings in a row; 2-hour limit), with one change: the last 15 readings must lie within
-  0.5 C of each other, not 1.0 C, because the idle level is what this study compares.
+  As in plan.txt, unchanged: one reading every 60 s; a reading counts at thermal status 0, launcher in front,
+  not charging; 21 counted readings in a row; the last 15 within 1.0 C of each other; 2-hour limit.
+  (review: the first draft asked for 0.5 C. A tighter span fails in exactly the hours the study is about, and
+  1.0 C is what the six existing runs used.)
   Idle level = median of the last 15. Threshold = idle level + 0.5 C, rounded to 0.1 C.
+  Recorded with the baseline (review): the slope of the last 15 readings in C per hour (least squares), which
+  says whether the level was rising or falling; battery temperature; battery level; the minutes since the last
+  reading at which the phone was charging.
   The session's threshold is NOT compared with any other session's. Every session that gets a baseline runs.
-  Recorded with the baseline: battery temperature, battery level, and the minutes since the last reading at
-  which the phone was charging.
+
+a phone too hot for a baseline (review)
+  The rule is not loosened. If the baseline does not complete within its 2 hours because the idle phone is at
+  thermal status 1 or above, the slot gets no run and is listed as "too hot to start", with its idle readings.
+  That is a result of the study: in this room at that hour the phone is at its first thermal level before any
+  work. It happened at about 3 p.m. on 2026-12-01.
+  A slot whose baseline fails for another reason (another app in front, charging, never settling) is listed
+  with that reason and repeated as a missed slot.
+
+ceiling: when a run is abandoned (review; THE VALUES ARE OPEN, see open point 2)
+  A run of A raised skin by about 12 C from a 30.8 C start. Started from 38 C the same work takes the phone
+  past levels the runs so far have not seen (highest so far: skin 43.8 C, battery 36.8 C, status 1).
+  The driver reads the phone every 15 s during a run, as now. It abandons the run (stops the test process),
+  ends the session and lists the run as "abandoned at the ceiling" with the reading, when either holds:
+    thermal status reaches [3, Android's "severe": the cloud session's suggestion, to be confirmed], or
+    battery temperature reaches [a value the owner sets].
+  An abandoned run is a result of the study, not a harness fault, and is not repeated. Its partial lines are
+  kept and not analysed. The other run of its block is not made.
+  Whether to run the phone at all in a slot where it idles near its first thermal level is the owner's
+  decision (open point 2); if not, such a slot is listed as "not run by the owner's limit" with its baseline.
 
 start of a run
   First run of the session: thermal status 0, skin at or below the session's threshold, launcher in front,
   display on, not charging. After a baseline this normally holds at once.
   Second run: the same condition, waited for up to 60 minutes. If it has not held by then (the room has warmed
-  since the baseline), the run starts when the last 15 readings at 60 s lie within 0.5 C of each other with
+  since the baseline), the run starts when the last 15 readings at 60 s lie within 1.0 C of each other with
   thermal status 0, launcher in front and not charging, and the gate line is marked gate=settled with the skin
   temperature. If neither holds within 2 hours of the first run's end the run is not made and the block is
   listed as incomplete.
+  (review: the cloud session accepts this fall-back gate; without it the hot slot loses its second run. Runs
+  that used it are marked in every table. The settled span is 1.0 C, the baseline's; the first draft had
+  0.5 C. That change is the local session's.)
   Every gate line records skin and battery temperature, level and charge state, as now.
 
 exclusions (by these rules only, never by a result)
   As in plan.txt: another app in front before, during or after; a start while charging; the phone leaving; a
   line whose settings differ; a reading with the display not awake.
   A block that loses a run is listed. It is repeated once, in the same slot on the day after day 2; no further
-  repeats. A missed slot is repeated the same way.
+  repeats. A missed slot is repeated the same way. "Too hot to start" and "abandoned at the ceiling" are not
+  repeated.
+
+charging (review)
+  Charging during a run does not exclude it, as in plan.txt. Every run with a charging reading
+  (charge_status=2) in its index, queries or edits phase is flagged and shown apart from the others in every
+  table and comparison; a charging reading in the pause is noted on the run's row.
+  The battery level at each start is recorded and shown. It differed between the sessions so far (99 to 93%,
+  then 83 and 82%).
 
 idle log
   Between sessions the driver reads the idle phone every 10 minutes (skin and battery temperature, thermal
@@ -81,52 +148,58 @@ idle log
   there its readings are the owner's notes, with times.
 
 reported (fixed now)
-  Per run, one row, sorted by slot and again by the session's idle level:
-    slot, session idle level, skin at the gate and at the start of the index, queries and edits phases, highest
-    skin reading, readings at thermal status 1 or above per phase, gate=ok or gate=settled, battery level,
-    minutes since the last charging reading;
-    index_total_ms, early and late notes per second;
-    edit_total p50 and p95 from the result line, and by token length;
+  Wording (review): "at thermal status 1", never "throttled"; the runs record the status, not whether the
+  processor was slowed. The early and late indexing rates are shown beside it.
+  The measure of heat for a run (review) is its skin temperature at the start of its index phase, not the
+  session's baseline level.
+  Per run, one row, sorted by slot and again by skin temperature at the start of the index phase:
+    slot, session idle level and its slope, skin at the gate and at the start of the index, queries and edits
+    phases, highest skin and battery reading, readings at thermal status 1 or above per phase and the highest
+    status, gate=ok or gate=settled, battery level at the start, charging readings by phase, minutes since the
+    last charging reading;
+    index_total_ms, early and late notes per second and the fall between them in percent;
+    edit_total p50 and p95 from the result line, by the note's token length on the same notes for A and B,
+    and the share of edits over 200 ms;
     query_embed and query_hybrid p95;
-    mem_lifecycle_peak_kb in KiB and decimal MB, with mem_samples and mem_boundary_samples.
+    mem_peak_kb (index phase) and mem_lifecycle_peak_kb in KiB and decimal MB, with the phase of the lifecycle
+    peak, mem_samples and mem_boundary_samples.
   Per configuration and slot: the two runs, and their mean, for index time, edit_total p95 and the share of
-  index-phase readings at status 1 or above.
+  index-phase readings at status 1 or above. And the B-to-A index-time ratio per block, by slot.
   Effect: per configuration, each slot's mean against the night slot's, in percent, and the largest difference
   between any two slots. Two runs per cell give no interval. A difference is called visible only when the two
   slots' runs do not overlap (both runs of one slot above both of the other); otherwise it is called not
   distinguishable. Differences under 5% are called small whatever their order.
+  Listed beside the tables: every slot that was too hot to start, every run abandoned at the ceiling, every
+  missed or incomplete slot, with the idle readings of that hour.
   Beside the tables, not pooled into them: the six valid runs of the answer-5 campaign (sessions of 01:53 and
   19:03 UTC on 2026-12-01), which used a different start rule.
   The target figures (300 s, 200 ms, 488,281 KiB) are shown for reference only.
 
 not covered
-  other rooms, direct sun on the phone, a case, the phone in a hand or a pocket, display off, charging during a
-  run, any other phone. Room heat is represented by the phone's own idle skin reading with the display on.
+  other rooms, direct sun on the phone, a case, the phone in a hand or a pocket, display off, any other
+  phone. Room heat is represented by the phone's own skin reading with the display on.
 
 driver changes needed before the commit (none made yet)
-  a slot scheduler; the baseline's span as a setting (0.5 C here); a session without the comparison with the
-  first threshold; the second run's two-way gate; the idle log between sessions; the extra columns in
-  analyze5.py. Each is tried with a short setting on the phone before plan.txt is committed, and no result of
-  such a trial is kept.
+  a slot scheduler; a session without the comparison with the first threshold; the baseline's slope; the
+  "too hot to start" ending; the ceiling (read during the run, stop the test, end the session); the second
+  run's two-way gate; the idle log between sessions; the charging flag and the extra columns in analyze5.py
+  (part of them exists since 2026-12-02). Each is tried with a short setting on the phone before plan.txt is
+  committed, and no result of such a trial is kept. The ceiling is tried with a low test value, not by heating
+  the phone.
 
 cost
-  About 1 hour 45 minutes of phone per session (20 minutes baseline, about 22 and 17 minutes of runs, the wait
-  between them), eight sessions over two days; up to four more sessions on a third day for repeats. The phone
-  stays on the desk, attached, display on, and is not used at the slot times (10:00, 16:00, 21:00, 02:00 UTC,
-  each for about two hours).
+  One idle day first. Then about 1 hour 45 minutes of phone per session (20 minutes baseline, about 22 and
+  17 minutes of runs, the wait between them), eight sessions over two days; up to four more sessions on a
+  third day for repeats. The phone stays on the desk, attached, display on, and is not used on the idle day or
+  at the slot times (each for about two hours).
 
-open points, for the owner and the cloud session
-  1. Slot times. The warmest hour of the office is not known to the local session; the idle readings of
-     2026-12-01 rose sharply between 18:30 and 19:00 UTC (10:30 to 11 a.m.). If the afternoon is hotter, or the
-     sun reaches the desk at a known hour, the midday slot should move there. On 2026-12-01 the idle phone
-     was at 38.4 C at 2:40 p.m. A baseline counts only readings at thermal status 0, so in the hottest hours
-     a session may get no baseline at all; whether such a session is listed as "too hot to start" (a result
-     in itself) or the baseline rule is loosened for this study is to be decided.
-  2. Two days or one. One day (four sessions, each configuration once per slot) costs half and cannot separate
-     the room's effect from run order.
-  3. The second run's fall-back gate (gate=settled). Without it a warming room makes the second run of the
-     midday session likely to be lost, which is the condition the study is about.
-  4. The tighter baseline span (0.5 C). It can lengthen a baseline while the room warms quickly.
-  5. Whether the office's blinds, heating and cooling stay as they normally are (assumed here), and whether a
+open points for the owner (the cloud session has answered the others; its answers are in the text above)
+  1. Whether to make the study at all, given what the cloud session expects of it ("what to expect").
+  2. The ceiling: the thermal status and the battery temperature at which a run is abandoned, and whether the
+     phone is run at all in a slot where it idles near its first thermal level (38 to 40 C skin). The cloud
+     session suggests status 3 ("severe") together with a battery temperature the owner is comfortable with.
+     The highest battery reading so far is 36.8 C in a run and 36.6 C idle in the afternoon.
+  3. The idle log day: a full day on which the phone stays attached on the desk and is not used.
+  4. Whether the office's blinds, heating and cooling stay as they normally are (assumed here), and whether a
      thermometer can sit beside the phone.
-  6. Whether only one configuration is needed. A alone halves the cost; B is the candidate the owner may adopt.
+  5. Both configurations (the cloud session's answer, if the phone time is free) or A alone at half the cost.

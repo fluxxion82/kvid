@@ -1,6 +1,6 @@
-# Answer-5 measurements: smoke checks, Codex's reviews, run plan (November 12 to December 1, 2026; no timed run yet)
+# Answer-5 measurements: smoke checks, Codex's reviews, run plan, and the timed runs on the Pixel 4 XL (November 12 to December 2, 2026)
 
-For "Measurements added for the targets in answer 5" in [docs/plans/mobile-indexing.md](../../plans/mobile-indexing.md). Local session. Code: `phase-5-mobile-indexing` at `6e41d47` (first smoke check), `31f1e0c` (second) and `5afdc3a` (third), clean tree each time. **Nothing here is a measurement result.** The first smoke check (`6e41d47`) found two reporting faults and Codex found the cause of one of them. The cloud session fixed them at `31f1e0c`, and the second smoke check passes on that commit. Codex's second review then found gaps in the checker and a fragile open mark; the cloud session fixed those at `5afdc3a`, and the third smoke check passes there. The owner then decided to hold the display on and to make the runs on the Pixel 4 XL, not the Pixel 8. The timed runs still wait for that phone's idle baseline, the frozen plan and the owner's go-ahead.
+For "Measurements added for the targets in answer 5" in [docs/plans/mobile-indexing.md](../../plans/mobile-indexing.md). Local session. Code: `phase-5-mobile-indexing` at `6e41d47` (first smoke check), `31f1e0c` (second) and `5afdc3a` (third), clean tree each time. **The smoke checks are not measurement results. The results of the timed runs, made on a Pixel 4 XL on December 1, are in the last section**, "Results of the timed runs on the Pixel 4 XL"; they are Pixel 4 XL figures and decide no target. (Title and this paragraph changed on December 2 after the cloud session's review; they still said that no timed run existed.) The first smoke check (`6e41d47`) found two reporting faults and Codex found the cause of one of them. The cloud session fixed them at `31f1e0c`, and the second smoke check passes on that commit. Codex's second review then found gaps in the checker and a fragile open mark; the cloud session fixed those at `5afdc3a`, and the third smoke check passes there. The owner then decided to hold the display on and to make the runs on the Pixel 4 XL, not the Pixel 8. The plan was committed, the owner gave the go-ahead, and the runs were made on December 1. The cloud session reviewed them on December 2 (`cloud-review-2026-12-02.md`).
 
 | File | Content |
 |---|---|
@@ -16,6 +16,16 @@ For "Measurements added for the targets in answer 5" in [docs/plans/mobile-index
 | `pixel4xl/driver-fault-2026-12-01.md` | A fault in the driver's foreground check, found after the first timed run: what it did, the fix, and what it may mean for Phase B |
 | `pixel4xl/baseline-session1.log` | Session 1's own baseline (threshold 30.4 °C) |
 | `pixel4xl/baseline-first.log` | The idle baseline that gives the plan's first cooling threshold (30.8 °C) |
+| `pixel4xl/baseline-session2-try1.log`, `pixel4xl/baseline-session2.log` | Session 2's baselines: the first try at 2 a.m. local (threshold 28.2 °C, session not run) and the one that ran (31.4 °C) |
+| `pixel4xl/raw/`, `pixel4xl/thermal/`, `pixel4xl/check/`, `pixel4xl/instrument/` | Per run, the excluded `b1-A` included: the result and samples lines as `logcat` printed them; the thermal readings every 15 s; the checker's output; the instrumentation output |
+| `pixel4xl/runs.log`, `pixel4xl/gate.log`, `pixel4xl/sessions.log`, `pixel4xl/blocks-valid`, `pixel4xl/blocks-excluded` | The driver's logs: each run with its validity, each wait for the cooling threshold, each session with its threshold, and the lists of valid and excluded blocks |
+| `pixel4xl/idle-watch.log` | The idle phone read every 10 minutes by `driver/watch5.sh` between sessions (from 10:23 UTC on December 1; no reading after 00:01 UTC on December 2, when the phone was detached) |
+| `pixel4xl/analysis.md` | All tables, made by `driver/analyze5.py` from the files above |
+| `timeofday/plan-draft.txt` | Draft plan for reruns at fixed times of day. Not in force |
+| `cloud-review-2026-12-02.md`, `codex-review-3-prompt.txt` | The cloud session's review of the timed runs, and its prompt for Codex's third review |
+| `codex-review-3-2026-12-02.md` | Codex's third review: the results, the deviations, the cloud session's review and the time-of-day draft |
+
+(The rows from `pixel4xl/baseline-session2-try1.log` on were added on December 2 after the cloud session's review, which found them missing.)
 
 ## First smoke check (`6e41d47`)
 
@@ -142,8 +152,11 @@ What these lines show beyond the checker:
   - With two valid blocks from one session the plan's minimum (three valid blocks over two sessions) is not met.
   - **What the local session did next, not in the plan and not seen by the cloud session:** `driver/watch5.sh` reads the idle phone every 10 minutes (`pixel4xl/idle-watch.log`, not yet committed while it runs) and starts a session again, through `campaign5.sh` unchanged, after three readings in a row with skin between 29.3 and 31.3 °C (the idle levels whose threshold lies within 1.0 °C of 30.8), thermal status 0, launcher in front, not charging and display awake. The session it starts measures its own baseline and is compared with the first threshold as before. At most four tries, two hours apart, until 03:00 UTC on December 3. The rule in `plan.txt` is unchanged; only the time at which a session is tried is chosen this way. If the idle level does not come back, no further run is made under this plan. **Owner, December 1:** "Keep retrying", in answer to "Keep retrying session 2 when the phone's idle temperature is back in range?"
 - **Session 2 started at 19:03 UTC on December 1**, at the watcher's first try: the idle readings had risen from 28.6 to 28.9 °C (15:30 to 18:20 UTC) to 30.7 °C at 19:03. Its baseline (19:03 to 19:23) gave an idle level of 30.90 °C (last 15 readings 30.7 to 31.3) and a threshold of 31.4 °C, 0.6 °C above the first. Run `b3-A` started at 19:23 and is valid. **Block 3 is valid as `b3`** (ended 20:39 UTC; same checks; baseline in `pixel4xl/baseline-session2.log`). With it the plan's minimum is met: three valid blocks over two sessions. Block 4 was not started: the gate timer ran out at 22:40 UTC with the idle phone at 38.4 °C in the sun-warmed office, and the session ended. **Results: see "Results of the timed runs on the Pixel 4 XL" below.** The watcher is armed again for block 4 in an evening session (no sooner than 00:40 UTC on December 2).
-- **Draft plan for time-of-day reruns** (`timeofday/plan-draft.txt`, December 1): written at the owner's request after the note on the room; not in force, not seen by the cloud session, no driver change made for it yet. It would run both configurations in four clock-fixed slots a day for two days, each session with its own baseline and no comparison between thresholds.
+- **Draft plan for time-of-day reruns** (`timeofday/plan-draft.txt`, December 1; revised December 2 after the cloud session's review): written at the owner's request after the note on the room; not in force, no driver change made for it yet. It would run both configurations in four clock-fixed slots a day for two days, each session with its own baseline and no comparison between thresholds. It stays a draft until the owner answers its open points, among them the ceiling at which a run is abandoned.
 - **Owner's note, December 1 (about 19:50 UTC):** the office faces the sun, so the air around the phone gets hotter as the day goes on, and a rise in the phone's temperature is not necessarily from what runs on it. This fits the idle levels above: lowest at night, rising late in the morning. It also means session 2 runs in a room that is still warming while session 1 ran in the evening (01:53 to 06:01 UTC, 5:53 to 10:01 p.m. local time). Room temperature was not measured. If the room warms past the session's threshold the phone cannot cool to it, the 2-hour gate timer runs out and the remaining runs are not made, as the plan says.
+- **December 2: the cloud session reviewed the runs** (`cloud-review-2026-12-02.md`, on `planning` at `5241675`). It recomputed every figure from the raw files with its own code and accepts the deviations as recorded (the phone, the three plan points, `b1-A`'s exclusion, the changed foreground check, the timing of session 2). Its corrections are applied in the results section below and in `pixel4xl/analysis.md`, each marked as changed after the review; the local session recomputed each added figure from `pixel4xl/raw/` and `pixel4xl/thermal/` before writing it. `plan.txt` is unchanged.
+- **Block 4 has not been retried (state at 06:37 UTC on December 2).** The watcher's last reading of the phone is at 00:01 UTC on December 2 (37.2 °C skin, idle, launcher in front, far above the 29.3 to 31.3 °C it waits for); from 00:11 UTC the phone is not attached. No `b4r1` run exists, so the figures stand at three blocks. The watcher keeps running until 03:00 UTC on December 3 and tries a session if the phone is attached again and its idle level is in range.
+- **Open after the review, not done:** on the Pixel 8, compare one event of known time in `dumpsys usagestats` with the event log when that phone is next attached (no run needed); the owner's decisions listed at the end of the cloud session's review.
 - **The driver** (`driver/`): `campaign5.sh`, the settling condition and the display exclusion were added on December 1; the settling condition ran in the first baseline, the other two have not run on a phone before the campaign.
 
 ## Results of the timed runs on the Pixel 4 XL (December 1, local session)
@@ -151,6 +164,8 @@ What these lines show beyond the checker:
 Run under `plan.txt` (committed at `c98fc80`, unchanged since). **Three valid blocks over two sessions, six valid runs**: the plan's minimum. Every figure is a Pixel 4 XL figure (Android 13, Snapdragon 855). The targets are written for a Pixel 8-class phone and are shown for reference only; nothing here is a pass or a fail of a target. All tables: `pixel4xl/analysis.md`; raw lines, thermal logs, checker and instrumentation output per run: `pixel4xl/`.
 
 Configurations: **A** `model=bge-fp32` (baseline, 512 tokens); **B** `model=bge-fp32+maxTokens=256`. Every run: mixed corpus, 5,000 notes, 300 s pause, 200 queries, 200 edits, display on.
+
+**Changed on December 2 after the cloud session's review** (`cloud-review-2026-12-02.md`); every changed passage below says so. No measured figure of the first version changed. Added: `b3-B`'s two charging readings and `b1-A`'s full battery; the index-phase memory peak and the phase in which the lifecycle peak falls; the share of edits over 200 ms; what the two sessions do and do not sample. Reworded: "throttled" is now "at thermal status 1", with the fall in throughput beside it; the status level's two temperatures; the by-length table, which compared unlike groups of notes for 129 to 256 tokens; B's higher p95 on notes it does not cut; "a third faster".
 
 ### Sessions and blocks
 
@@ -163,11 +178,13 @@ Configurations: **A** `model=bge-fp32` (baseline, 512 tokens); **B** `model=bge-
 
 Not made or excluded, with the reason:
 
-- **`b1-A`** (01:53 to 02:15 UTC): excluded by the driver for "another app in front during the run". That was a fault of the driver's check, which read the hour before the run (`pixel4xl/driver-fault-2026-12-01.md`); the phone's event log shows no other app in front. The exclusion stands because the plan decides by the driver's check and the block had lost its second run; its figures (902.6 s, `edit_total` p95 638.2 ms, peak 527,655 KiB) are close to the valid A runs and are not pooled.
+- **`b1-A`** (01:53 to 02:15 UTC): excluded by the driver for "another app in front during the run". That was a fault of the driver's check, which read the hour before the run (`pixel4xl/driver-fault-2026-12-01.md`); the phone's event log shows no other app in front. The exclusion stands because the plan decides by the driver's check and the block had lost its second run; its figures (902.6 s, `edit_total` p95 638.2 ms, peak 527,655 KiB) are close to the valid A runs and are not pooled. Added after the cloud session's review: `b1-A` also ran on a full battery (`charge_status=5` at level 100 in all 89 readings), while every valid run shows `charge_status=4` with the level falling; one more difference from the valid runs and one more reason not to pool it.
 - **Session 2's first try**: not run, by the plan's rule on thresholds.
 - **`b4`**: the gate timer ran out before its first run (B). Two hours after `b3-B` ended the phone, idle with the launcher in front, read 38.4 °C skin and 35.6 °C battery (22:40 UTC, 2:40 p.m. local) against a threshold of 31.4 °C. The owner's note explains it: the office faces the sun and warms through the day. No run was made. A further session for block 4 (`b4r1`) is tried by the watcher in the evening, no sooner than 00:40 UTC on December 2; if it is valid this section is updated and says so.
 
 All six valid runs: instrumentation "OK (1 test)", checker OK, display awake in every thermal reading, no other app in front before, during or after (event log), started at thermal status 0 at or below the session's threshold, not charging. Phone clock ran 864 to 897 ms ahead of the host's.
+
+Added after the cloud session's review: **`b3-B` charged for two readings during its pause** (`charge_status=2` at 20:35:59 and 20:36:14 UTC, about two minutes before its queries; every other reading of the six runs shows 4, not charging). The plan excludes a start while charging, not charging during a run, so the run stays valid. Battery level at the starts: 99, 97, 95 and 93% in session 1, 83 and 82% in session 2.
 
 ### Indexing 5,000 notes (reference: 300 s)
 
@@ -180,7 +197,9 @@ All six valid runs: instrumentation "OK (1 test)", checker OK, display awake in 
 | b2-B | 1 | B | 614.4 s | 8.14 | 8.14 / 8.11 |
 | b3-B | 2 | B | 619.1 s | 8.08 | 8.62 / 7.92 |
 
-Range: A 900.1 to 905.9 s, B 608.8 to 619.1 s. B takes about 32% less time than A. Both are far above the 300 s written for a Pixel 8-class phone. Phase B measured 896 s and 607 s on this phone.
+Range: A 900.1 to 905.9 s, B 608.8 to 619.1 s. B takes about 32% less time than A (ratio 0.673, 0.683 and 0.683 in the three blocks), which is 47% more notes per second. Both are far above the 300 s written for a Pixel 8-class phone. Phase B measured 896 s and 607 s on this phone.
+
+Added after the cloud session's review: the rate over the last fifth of the notes is lower than over the first fifth by 12.7, 9.0 and 7.3% in A and by 8.7, 0.4 and 8.1% in B (runs in the table's order). This fall is what the runs measure of slowing during the index phase. Phase B's Pixel 8 runs fell by 28 to 37%.
 
 ### Edit latency, `edit_total` (reference: 200 ms p95)
 
@@ -191,18 +210,24 @@ Warm single-note saves, tokenization and persistence included, on a store of 5,0
 | A | 631.1, 668.1, 652.8 ms | 129.5, 133.0, 121.5 ms | 129.5 / 659.8 ms |
 | B | 427.0, 369.8, 361.3 ms | 131.8, 140.2, 124.0 ms | 132.3 / 382.0 ms |
 
-Pooled by token length of the note, n: p50 / p95 ms:
+Pooled by the note's token length, A and B on the same notes (every run edits the same 200 notes; B cuts the ones over 256 tokens to 256), p50 / p95 ms and the share of edits over 200 ms:
 
-| Config | 1 to 64 | 65 to 128 | 129 to 256 | over 256 |
-|---|---|---|---|---|
-| A | 333: 87.7 / 147.1 | 78: 164.9 / 232.9 | 96: 280.6 / 374.8 | 93: 590.7 / 723.6 |
-| B | 333: 87.5 / 156.7 | 78: 163.6 / 311.3 | 189: 314.0 / 468.6 | none (truncated to 256) |
+| Notes | Edits | A | B | Over 200 ms, A | Over 200 ms, B |
+|---|---|---|---|---|---|
+| 1 to 64 tokens | 333 | 87.7 / 147.1 | 87.5 / 156.7 | 0.6% | 0.9% |
+| 65 to 128 | 78 | 164.9 / 232.9 | 163.6 / 311.3 | 23.1% | 34.6% |
+| 129 to 256 | 96 | 280.6 / 374.8 | 275.1 / 495.1 | 89.6% | 93.8% |
+| over 256 (cut to 256 in B) | 93 | 590.7 / 723.6 | 331.5 / 468.6 | 100% | 100% |
+| all | 600 | 129.5 / 659.8 | 132.3 / 382.0 | 33.2% | 35.5% |
+
+Table changed after the cloud session's review. The first version put B's 189 edits of 129 to 256 tokens as the test counts them (the 96 notes of that length and the 93 longer ones cut to 256; 314.0 / 468.6 ms) beside A's 96, which read as if B were slower on the same notes. That figure is still in `pixel4xl/analysis.md`, with the table above.
 
 Pooled by kind, n: p50 / p95 ms: A put 300: 116.5 / 631.1, update 300: 135.9 / 673.7; B put 300: 126.2 / 379.6, update 300: 139.7 / 383.9.
 
-- The p95 is set by the long notes: in A the notes over 256 tokens (about 15% of the edits) have a p50 of about 590 ms and a p95 of 720 to 760 ms per run; B cuts them to 256 tokens and its p95 falls by about 42%.
+- The p95 is set by the long notes: in A the notes over 256 tokens (15.5% of the edits) have a p50 of about 590 ms and a p95 of 720 to 760 ms per run; B cuts them to 256 tokens and its p95 falls by about 42%.
 - Only the shortest bucket (1 to 64 tokens, 55% of the edits) has a p95 under 200 ms on this phone, in both configurations.
-- B's 65-to-128 bucket has a higher p95 than A's (311.3 against 232.9 ms) with the same p50; with 26 edits per run the p95 is the second-largest value of each run, so this rests on a few calls and is not explained.
+- **About a third of all edits take more than 200 ms in both configurations** (33.2% in A, 35.5% in B; added after the cloud session's review). 31.5% of the edits are notes over 128 tokens and nearly all of those exceed 200 ms either way. B lowers how slow the slow edits are (p95 660 to 382 ms), not how many edits are over 200 ms; "42% lower edit p95" alone can be read as B being nearer the reference than it is.
+- **B's higher p95 on notes it does not cut** (65 to 128 tokens: 311.3 against 232.9 ms; 129 to 256: 495.1 against 374.8 ms), with the same or a lower p50. Reworded after the cloud session's review; the first version called it unexplained. For the 169 edits per run whose input is the same under A and B (notes up to 256 tokens), the median of `edit_save`, B minus A within a block, is +0.9, +5.3 and −2.6 ms. Saves slower than their pair by more than 50 ms occur on both sides: 22, 20 and 9 in B against 7, 15 and 13 in A. So the difference is a few slow calls that vary from run to run in both configurations; it is not shown to be a property of B. Per run the 65-to-128 p95 is 224.1, 232.9 and 220.3 ms in A and 333.6, 304.0 and 217.8 ms in B.
 
 ### Query latency (no target)
 
@@ -217,18 +242,20 @@ Per run, `query_hybrid` p95 lies between 163.9 and 175.2 ms. A and B differ by u
 
 ### Memory, `mem_lifecycle_peak_kb` (reference: 488,281 KiB, 500 MB)
 
-Sampled peak PSS of the test process over open, index, pause, queries, edits and close.
+Sampled peak PSS of the test process over open, index, pause, queries, edits and close. The two columns for the index phase and the phase of the peak were added after the cloud session's review.
 
-| Run | Config | Peak | Samples (at phase boundaries) |
-|---|---|---|---|
-| b1r1-A | A | 532,689 KiB (545 MB) | 9544 (0) |
-| b2-A | A | 556,034 KiB (569 MB) | 9445 (0) |
-| b3-A | A | 535,672 KiB (549 MB) | 9482 (1) |
-| b1r1-B | B | 319,178 KiB (327 MB) | 7924 (0) |
-| b2-B | B | 307,883 KiB (315 MB) | 8038 (1) |
-| b3-B | B | 330,264 KiB (338 MB) | 7928 (0) |
+| Run | Config | Lifecycle peak | In phase | Index-phase peak, `mem_peak_kb` | Samples (at phase boundaries) |
+|---|---|---|---|---|---|
+| b1r1-A | A | 532,689 KiB (545 MB) | index | 532,689 KiB (545 MB) | 9544 (0) |
+| b2-A | A | 556,034 KiB (569 MB) | queries | 532,105 KiB (545 MB) | 9445 (0) |
+| b3-A | A | 535,672 KiB (549 MB) | queries | 534,282 KiB (547 MB) | 9482 (1) |
+| b1r1-B | B | 319,178 KiB (327 MB) | queries | 318,238 KiB (326 MB) | 7924 (0) |
+| b2-B | B | 307,883 KiB (315 MB) | index | 307,883 KiB (315 MB) | 8038 (1) |
+| b3-B | B | 330,264 KiB (338 MB) | queries | 319,068 KiB (327 MB) | 7928 (0) |
 
 A is above the reference figure in all three runs, B below it in all three (about 41% lower than A). This is the instrumentation process, not a whole app.
+
+Added after the cloud session's review: the lifecycle peak falls in the queries phase in four of the six runs, with the embedder still open after indexing. The index-phase peaks are much tighter than the lifecycle peaks: A 532,105 to 534,282 KiB (545 to 547 MB), B 307,883 to 319,068 KiB (315 to 327 MB). So the run-to-run spread of the lifecycle peak comes from the queries and edits, not from indexing. `mem_peak_kb` is also the figure that compares with Phase B's.
 
 ### Thermal state
 
@@ -241,8 +268,8 @@ A is above the reference figure in all three runs, B below it in all three (abou
 | b2-B | 30.7 / 35.7 / 38.1 °C | 42.1 °C | 24 of 40, 6 of 20, 0 of 4, 0 of 2 |
 | b3-B | 32.2 / 36.6 / 38.8 °C | 43.1 °C | 31 of 40, 13 of 20, 0 of 4, 1 of 2 |
 
-- Thermal status was 0 at the start of the index, queries and edits phases of every run, and never above 1 (the phone's first throttling level, from 40.0 °C skin).
-- Most of each index phase ran at status 1: indexing on this phone is throttled for A in about 71 to 76% of the readings and for B in about 58 to 78%.
+- Thermal status was 0 at the start of the index, queries and edits phases of every run, and never above 1. Status 1 is Android's "light" level. Reworded after the cloud session's review: the first version called it the phone's first throttling level, from 40.0 °C skin. In the six runs the status rose to 1 when skin reached 40.0 °C (10 changes, at 40.0 to 40.7 °C) and returned to 0 only at about 38.0 °C (6 changes, at 37.9 to 38.1 °C), so a reading at status 1 can be as cool as 38.2 °C.
+- Most of each index phase ran at thermal status 1: about 71 to 76% of the readings for A and about 58 to 78% for B. Reworded after the cloud session's review; the first version said "throttled". The runs record the status, not whether the processor was slowed. What they measure of slowing is the fall in the indexing rate from the first to the last fifth of the notes: 7 to 13% in A, 0 to 9% in B (under "Indexing" above).
 - The queries and edits follow a 300 s pause, which brought the phone back to status 0 before the queries in every run; during the edits phase status 1 returned in `b1r1-A` (1 of 3 readings), `b3-A` (3 of 3) and `b3-B` (1 of 2).
 - `b3-B` passed the gate at 31.4 °C and read 32.2 °C at the start of its index phase, under 20 s later; in the other runs that rise was 0.3 to 0.4 °C.
 
@@ -250,10 +277,18 @@ A is above the reference figure in all three runs, B below it in all three (abou
 
 Session 2's block ran with an idle level 1.0 °C higher. Index time: A 905.9 s against 900.1 and 903.9 s; B 619.1 s against 608.8 and 614.4 s, each within 2% and in the slower direction. More readings at status 1 (table above) and highest skin about 1 °C higher. Edit and query figures of `b3` lie inside or near session 1's. One block in a warmer room does not measure the room's effect; `timeofday/plan-draft.txt` is a draft for measuring it.
 
+Added after the cloud session's review, on what the two sessions are:
+
+- **A repeat under similar conditions, not a sample of the room's range.** By the plan's rule both sessions had idle levels within 1.0 °C of each other (29.9 and 30.9 °C). The idle phone in this room ran from 27.7 °C at night to 38.4 °C in mid-afternoon on the same day.
+- **Session 2's start was chosen by the idle temperature** (the watcher), which is known before a run and is not a result; the session it started was unchanged.
+- **Session 2 ran at the edge of what the rule allows.** Its baseline was taken while the room warmed: the idle readings rose from 28.8 to 30.7 °C in the 40 minutes before it. `b3-B` then started exactly at the threshold (31.4 °C) after a 37-minute wait, and `b4` could not start.
+- **The first threshold (30.8 °C) was a little warm.** Its baseline was taken minutes after the phone had charged and while it was still cooling; session 1's own baseline 20 minutes later was 0.4 °C lower. No decision changes: the 2 a.m. level was 2.2 °C below session 1's own.
+
 ### What these runs do and do not show
 
-- On the Pixel 4 XL, B (256 tokens) indexes about a third faster than A, has an edit p95 about 42% lower and a process peak about 41% lower; query latency is the same.
+- On the Pixel 4 XL, B (256 tokens) takes about a third less time to index than A (reworded after the cloud session's review; the first version said "a third faster"), has an edit p95 about 42% lower and a process peak about 41% lower; query latency is the same. The share of edits over 200 ms is the same in both, about a third.
 - Repeat runs agree closely: index time within 1% inside a session, peak memory within 5% for A and 8% for B, edit p95 within 6% for A and 19% for B.
 - Three runs per configuration give no useful interval.
 - Not shown: anything about the Pixel 8-class targets (no Pixel 8 run, by the owner's decision of December 1); whole-app memory; display-off or background behaviour; energy; the retained candidates C, D and E (not asked for).
-- Points of this campaign the cloud session has not seen: the choice of phone and the three plan points listed under "State"; the driver fault and its fix; the watcher that chose when session 2 was tried; the session-2 conditions described above.
+- Points of this campaign that the cloud session had not seen before the runs: the choice of phone and the three plan points listed under "State"; the driver fault and its fix; the watcher that chose when session 2 was tried; the session-2 conditions described above. It reviewed them on December 2 and accepts them as recorded (`cloud-review-2026-12-02.md`, section 1).
+- Not in this section: the cloud session's finding that part of every edit is store work that grows with the number of notes (its review, section 4). It rests on Phase B's embedding-only figures, a reading of `kvid-core` and a JVM check, none of which the local session has repeated.

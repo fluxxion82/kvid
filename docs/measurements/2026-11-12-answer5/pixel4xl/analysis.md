@@ -2,6 +2,11 @@
 
 Made from `raw/`, `thermal/` and `runs.log` in this directory. Configuration A is `model=bge-fp32`, B is `model=bge-fp32+maxTokens=256`. Pixel 4 XL figures; the targets are written for a Pixel 8-class phone.
 
+**Changed on December 2 after the cloud session's review** (`../cloud-review-2026-12-02.md`). The tables up to "Ranges per configuration" are as first committed. The tables from "Memory by phase" on are new: the index-phase memory peak beside the lifecycle peak, charge state per run, thermal status changes, the share of edits over 200 ms, and A and B compared on the same notes. Two things to read with the older tables:
+
+- In "by token length", B's `le256` bucket holds 189 edits pooled (63 per run): the 96 notes of 129 to 256 tokens and the 93 longer ones cut to 256. It is not comparable with A's `le256` (96 edits). The like-for-like comparison is in "edit_total pooled, A and B on the same notes".
+- "Readings at status 1" counts Android's thermal status 1 ("light"). The runs record the status, not whether the processor was slowed; the measured fall in throughput is the last column of "Memory by phase".
+
 ### Runs
 
 | Run | Config | Opened (phone clock, epoch ms) | Index s | Notes/s | Early / late notes/s | Lifecycle peak KiB (MB) | Samples (boundary) |
@@ -59,3 +64,53 @@ Made from `raw/`, `thermal/` and `runs.log` in this directory. Configuration A i
 |---|---|---|---|---|
 | A | 900.1 to 905.9 | 631.1 to 668.1 | 532,689 to 556,034 | all above |
 | B | 608.8 to 619.1 | 361.3 to 427.0 | 307,883 to 330,264 | all at or below |
+
+### Memory by phase, KiB; the lifecycle peak is the largest of them
+
+| Run | Index-phase peak, `mem_peak_kb` (MB) | pause | queries | edits | Lifecycle peak | Phase of the lifecycle peak | Late against early notes/s |
+|---|---|---|---|---|---|---|---|
+| b1r1-A | 532,689 (545) | 474,124 | 518,726 | 509,729 | 532,689 | index | 12.7% lower |
+| b1r1-B | 318,238 (326) | 292,506 | 319,178 | 316,807 | 319,178 | queries | 8.7% lower |
+| b2-B | 307,883 (315) | 277,418 | 307,733 | 297,442 | 307,883 | index | 0.4% lower |
+| b2-A | 532,105 (545) | 492,915 | 556,034 | 554,412 | 556,034 | queries | 9.0% lower |
+| b3-A | 534,282 (547) | 483,539 | 535,672 | 516,030 | 535,672 | queries | 7.3% lower |
+| b3-B | 319,068 (327) | 293,665 | 330,264 | 329,628 | 330,264 | queries | 8.1% lower |
+
+### Charge state and battery, from the thermal readings (charge_status 2 is charging, 4 not charging, 5 full)
+
+| Run | Level, first to last reading | Readings by charge_status | Charging readings by phase | Highest battery C |
+|---|---|---|---|---|
+| b1r1-A | 99 to 98 | 4: 89 | none | 35.0 |
+| b1r1-B | 97 to 96 | 4: 69 | none | 34.0 |
+| b2-B | 95 to 94 | 4: 69 | none | 34.5 |
+| b2-A | 93 to 92 | 4: 88 | none | 35.2 |
+| b3-A | 83 to 82 | 4: 89 | none | 36.8 |
+| b3-B | 82 to 81 | 2: 2, 4: 67 | pause: 2 | 36.3 |
+
+### Thermal status changes between successive readings (15 s apart), skin C at the later reading
+
+- status 0 to 1: 10 changes, at 40.0 to 40.7
+- status 1 to 0: 6 changes, at 37.9 to 38.1
+- coolest reading at status 1: 38.2
+
+### edit_total pooled, A and B on the same notes (grouped by the note's token count under A)
+
+Every run edits the same 200 notes; B's token counts are A's cut to 256.
+
+| Notes, tokens | Edits | A p50 / p95 ms | B p50 / p95 ms | A over 200 ms | B over 200 ms |
+|---|---|---|---|---|---|
+| 1 to 64 | 333 | 87.7 / 147.1 | 87.5 / 156.7 | 0.6% | 0.9% |
+| 65 to 128 | 78 | 164.9 / 232.9 | 163.6 / 311.3 | 23.1% | 34.6% |
+| 129 to 256 | 96 | 280.6 / 374.8 | 275.1 / 495.1 | 89.6% | 93.8% |
+| over 256 (cut to 256 in B) | 93 | 590.7 / 723.6 | 331.5 / 468.6 | 100.0% | 100.0% |
+| all | 600 | 129.5 / 659.8 | 132.3 / 382.0 | 33.2% | 35.5% |
+
+Notes over 128 tokens: 63 of 200 edits per run (31.5%); over 256: 31 (15.5%).
+
+### edit_save, B minus A within a block, for the notes whose input is the same under both (up to 256 tokens)
+
+| Block | Edits | Median of B minus A, ms | B slower by more than 50 ms | A slower by more than 50 ms |
+|---|---|---|---|---|
+| b1r1 | 169 | +0.9 | 22 | 7 |
+| b2 | 169 | +5.3 | 20 | 15 |
+| b3 | 169 | -2.6 | 9 | 13 |

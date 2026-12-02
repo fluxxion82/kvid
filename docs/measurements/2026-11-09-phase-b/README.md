@@ -426,3 +426,22 @@ The model files and the test APK are still on both phones under `/data/local/tmp
 
 Found during the answer-5 runs, see [driver-fault-2026-12-01.md](../2026-11-12-answer5/pixel4xl/driver-fault-2026-12-01.md). The driver's count of other apps resumed during a run read `dumpsys usagestats`, whose event times were one hour ahead of the phone's clock on the Pixel 4 XL on December 1. **If that was so in Phase B, the count looked at the hour before each run.** Whether it was so on November 9 to 11, on either phone, is not established. The checks of the app in front before and after each run are unaffected.
 
+### Added December 2, 2026, after the cloud session's review of the answer-5 runs
+
+From section 2 of [cloud-review-2026-12-02.md](../2026-11-12-answer5/cloud-review-2026-12-02.md). The local session counted the `### foreground:` lines in this directory's logs again and finds the same numbers.
+
+Every run from November 10, 18:58 UTC, has a line with the app in front before the run, the app in front after it, and the count of other apps resumed during it. The first two come from `dumpsys activity`, which the fault does not touch.
+
+| Phone | Timed runs with a line | Launcher before and after, count 0 | Not clean |
+|---|---|---|---|
+| Pixel 4 XL | 107 (and 10 parity runs, all clean) | 106 | 1: other app at the end, count 2 (November 11, 06:02 UTC) |
+| Pixel 8 | 28 | 25 | 2: other app at the end, **count 0** (November 10, 18:58 UTC; November 11, 01:25 UTC). 1: launcher before and after, count 2 (November 11, 00:33 UTC) |
+
+- **On the Pixel 8 the count missed a foreground change twice.** In two runs the launcher was in front at the start and something else at the end, and the count was 0. A count that read the run's own window should have seen the resume that put the other app there. Either the count read the wrong time on those days, or it does not see every kind of foreground change ("other" at the end can also be something that is not an app, such as a locked screen). **Either way, a count of 0 on the Pixel 8 is not evidence of an undisturbed run.**
+- **The cause on the Pixel 8 stays open.** The disturbance found by hand at 01:10:04 UTC on November 10 falls in a run that is 38% slower than the others of its configuration (73.1 ms per note against 52.5 to 54.1), which fits the dump's times being right then. An offset of one hour does not fit both observations.
+- **On the Pixel 4 XL the one flagged run agrees on both checks** (another app at the end, count 2). That suggests the count read the right window on that phone on November 11; one run cannot establish it.
+- **One exclusion rests on the count alone:** the Pixel 8's one-thread run at 512 tokens of November 11, 00:33 UTC (238.6 ms per note; launcher in front before and after, count 2). It may have been a clean run. Where this file and `excluded-runs.txt` say that run was "excluded twice" because the phone was in use, the first exclusion has only the count behind it; the second (01:25 UTC) has the app in front at the end.
+- **Exclusions by the before and after checks stand:** three runs (Pixel 8, November 10, 18:58 UTC and November 11, 01:25 UTC; Pixel 4 XL, November 11, 06:02 UTC).
+- **How to read the kept runs, on both phones:** the launcher was in front at the start and at the end. A use of the phone that began and ended inside a run would not have been seen. This also holds for the statement, read by hand from the same dump, that the first Pixel 8 session's other runs "had the launcher in front for the whole run".
+- **No Phase B conclusion depends on the count,** by the cloud session's reading (its section 2 goes through them one by one): a missed disturbance makes a run slower, never faster; the Pixel 4 XL's 5,000-note times were repeated on December 1 with a checked foreground reading (896 s then, 900 to 906 s now; 607 s then, 609 to 619 s now); the thread effects on the Pixel 8 (64 to 74%) are far larger than any disturbance seen. The 9% difference between the Pixel 8's two valid baseline runs (14.0 and 12.7 minutes) has one more possible cause.
+- **Still to do, no run needed:** when the Pixel 8 is next attached, compare one event of known time in `dumpsys usagestats` with the event log, as was done on the Pixel 4 XL on December 1. Not done yet: the Pixel 8 has not been attached since.
