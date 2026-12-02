@@ -171,12 +171,13 @@ def review_tables(runs, cfgs):
     print("| Run | Index-phase peak, `mem_peak_kb` (MB) | pause | queries | edits | Lifecycle peak | Phase of the lifecycle peak | Late against early notes/s |")
     print("|---|---|---|---|---|---|---|---|")
     for label, _, f, _, _ in runs:
-        peaks = {n: int(f[f"mem_{n}_peak_kb"]) for n in MEM_PHASES if f.get(f"mem_{n}_peak_kb", "none") != "none"}
+        peaks = {n: int(f[f"mem_{n}_peak_kb"]) for n in MEM_PHASES if f.get(f"mem_{n}_peak_kb", "none").isdigit()}
         life = int(f["mem_lifecycle_peak_kb"])
         where = [n for n, v in peaks.items() if v == life] or ["a reading between phases"]
         kib = int(f["mem_peak_kb"])
         fall = 100 * (1 - float(f["late_notes_per_s"]) / float(f["early_notes_per_s"]))
-        print(f"| {label} | {kib:,} ({kib * 1024 / 1e6:.0f}) | {peaks.get('pause', 0):,} | {peaks.get('queries', 0):,} | {peaks.get('edits', 0):,} | "
+        cell = lambda n: f"{peaks[n]:,}" if n in peaks else "none"
+        print(f"| {label} | {kib:,} ({kib * 1024 / 1e6:.0f}) | {cell('pause')} | {cell('queries')} | {cell('edits')} | "
               f"{life:,} | {', '.join(where)} | {fall:.1f}% lower |")
 
     print("\n### Charge state and battery, from the thermal readings (charge_status 2 is charging, 4 not charging, 5 full)\n")
@@ -207,9 +208,10 @@ def review_tables(runs, cfgs):
             if r[1] >= 1 and (coolest is None or r[2] < coolest):
                 coolest = r[2]
     print("\n### Thermal status changes between successive readings (15 s apart), skin C at the later reading\n")
-    print(f"- status 0 to 1: {len(ups)} changes, at {min(ups):.1f} to {max(ups):.1f}")
-    print(f"- status 1 to 0: {len(downs)} changes, at {min(downs):.1f} to {max(downs):.1f}")
-    print(f"- coolest reading at status 1: {coolest:.1f}")
+    span = lambda v: f"{len(v)} changes, at {min(v):.1f} to {max(v):.1f}" if v else "no change"
+    print(f"- status 0 to 1: {span(ups)}")
+    print(f"- status 1 to 0: {span(downs)}")
+    print("- coolest reading at status 1: " + (f"{coolest:.1f}" if coolest is not None else "no reading at status 1"))
 
     if cfgs != ["A", "B"]:
         return

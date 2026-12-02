@@ -883,7 +883,7 @@ Three valid blocks over two sessions (six runs; every run checker OK, display aw
 | `query_hybrid` p95, pooled over 600 queries | 169.1 ms | 173.5 ms | none |
 | `mem_lifecycle_peak_kb` (test process) | 532,689 to 556,034 KiB | 307,883 to 330,264 KiB | 488,281 KiB |
 
-- B against A on this phone: about 32% less index time, 42% lower edit p95, 41% lower process peak, the same query latency.
+- B against A on this phone: about 32% less index time, 42% lower edit p95, 41% lower process peak; query figures within 10% of each other, inconclusive (worded on December 2 after Codex's third review; this said "the same query latency"). About a third of the edits take more than 200 ms in both (199 and 213 of 600).
 - The edit p95 is set by long notes (A, over 256 tokens: 590.7 / 723.6 ms over 93 edits). Only the shortest bucket has a p95 under 200 ms.
 - Most of every index phase ran at thermal status 1, Android's "light" level (reworded on December 2 after the cloud session's review; this said "the phone's first throttling level"). The runs record the status, not whether the processor was slowed; the indexing rate fell by 7 to 13% in A and 0 to 9% in B from the first to the last fifth of the notes. The 300 s pause brought the phone back to status 0 before the queries in every run.
 - Excluded or not made: `b1-A` (a fault in the driver's foreground check, fixed; the same check was used in Phase B, see the caveat in the Phase B record); session 2's first try at 2 a.m. local (idle level 2.6 °C below the first, the plan's rule); block 4 (the idle phone was at 38.4 °C in the sun-warmed office in mid-afternoon and never reached the threshold). Block 4 is tried again in an evening session.

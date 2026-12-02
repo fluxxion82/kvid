@@ -97,7 +97,8 @@ a phone too hot for a baseline (review)
   The rule is not loosened. If the baseline does not complete within its 2 hours because the idle phone is at
   thermal status 1 or above, the slot gets no run and is listed as "too hot to start", with its idle readings.
   That is a result of the study: in this room at that hour the phone is at its first thermal level before any
-  work. It happened at about 3 p.m. on 2026-12-01.
+  work. On 2026-12-01 the idle phone read status 1 at 3:01 and 3:11 p.m. and status 0 again at 3:21 p.m.;
+  that does not show that a baseline would have failed for two hours.
   A slot whose baseline fails for another reason (another app in front, charging, never settling) is listed
   with that reason and repeated as a missed slot.
 

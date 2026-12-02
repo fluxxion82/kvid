@@ -137,6 +137,28 @@ What these lines show beyond the checker:
 - `mem_close_peak_kb` on the index line is 130,439 against `mem_after_close_kb` 95,263: this time a sample fell inside close. So the field is sometimes a reading during close and sometimes only the reading after it.
 - `mem_samples`: 512 in 64.5 s and 288 in 34.9 s, about eight per second as before.
 
+## Codex's third review (summary; full text in `codex-review-3-2026-12-02.md`)
+
+`gpt-6.2-sol`, high effort, read-only, on `planning` at `86611b7` (after the corrections that followed the cloud session's review) with the code read at `5afdc3a`. The prompt is `codex-review-3-prompt.txt` as the cloud session wrote it, with one paragraph added by the local session: that the checkout is at `86611b7`, what changed since `5241675`, and that those changes are claims to check like the rest. Local paths are shortened to repository paths; nothing else is changed. **No P1.** Codex recomputed the six valid runs from the raw and thermal files and ran the checker at `5afdc3a` on all seven raw files: all agree, all OK. `plan.txt` is unchanged from `c98fc80`.
+
+| # | Finding | Checked by the local session | Done |
+|---|---|---|---|
+| 1 | P2: the foreground check can still miss a disturbance or invent one. Whole-second bounds against fractional event times; the before and after snapshots are taken apart from the time stamps; the filter skips any package containing `com.kvid`, matches the tag anywhere in a line, and does not check the dump's exit status. For the six runs it supports "launcher at both snapshots, no matching event returned" | **Code confirmed** in `driver/fg.sh` and `driver/run5.sh`. Not tried on the phone | Not changed: the watcher may still start block 4 with this driver, and a second change of the check during the campaign is the cloud session's to decide |
+| 2 | P2: one Phase B conclusion does depend on the during-run check: the Pixel 8 `m3` statement that no optimized-graph pair was free of status 1 or interruption rests on excluding block 2 from the hand-read usage dump (its cell kept, the same-block ratio is 420.3 / 369.1 = 1.139). "No speed gain demonstrated" survives | Not checked | For the cloud session |
+| 3 | P2: the edit figures establish store work that scales, but subtracting percentiles across experiments cannot assign 40 to 55 ms to the store or say what brings 65-to-128-token notes under 200 ms. Phase B's matching embedding-only p95s were 110.1 and 120.8 ms; `edit_save` p95 here was already 221.9 and 298.4 ms. A version-targeted save is sound in principle; time embedding and store work on the same calls | Not checked. The results section already keeps this finding out | For the cloud session and the owner |
+| 4 | P2: adopting 256 tokens now would waive the documented notes-adoption gate (Part R before a default changes). "Wins every device measure" is contradicted by B's higher short- and mid-length edit p95s, higher overall median and higher share over 200 ms on this phone | Figures confirmed (tables above) | Owner's decision |
+| 5 | P2: the time-of-day draft can describe completed runs at chosen hours; it cannot estimate a room-temperature effect, or latency at the hottest hour if the phone cannot start. Make "could start at the assigned time" an outcome; cut the forecast of under 5%; drop the two middle slots first if time is short; a thermometer if room temperature is the question | Not checked | Draft not changed for this; for the cloud session and the owner |
+| 6 | P2: the fall-back gate and the charging rule can confound the paired comparison. Use regular-gate pairs as the primary comparison; flag charging in every phase, the pause included, and the charge history before a run | Not checked | As 5 |
+| 7 | P3: qualify the headline comparisons: "same query latency"; counts of edits over 200 ms (199 and 213 of 600); B's index-phase spread is half its lifecycle spread; the edit store starts at 5,000 notes and grows to 5,103 | **Confirmed** (11,185 of 22,381 KiB for B; 2,177 of 23,345 for A) | **Corrected** in the results section and in the plan's summary, each marked |
+| 8 | P3: the status changes are sampled, not switching thresholds; the cloud session's 12 and 7 include `b1-A` (10 and 6 in the six valid runs); `b2-A`'s edits-start reading is 15 s old, the next one came 1 ms after the mark | **Confirmed** | **Added** to the thermal section |
+| 9 | P3: the watcher selected the conditions that were sampled; the rule allows thresholds up to 2.0 °C apart, not 1.0; the idle log ran from 27.3 to 40.6 °C | **Confirmed** | **Corrected** in "Session 2 against session 1" |
+| 10 | P3: make the hot-slot outcome and the ceiling operational: the December 1 log does not show a two-hour baseline failure; use `>=`; check before launch as well; keep a completed first run if the second is abandoned | **Confirmed** for the log (status 1 at two readings, status 0 ten minutes later) | **That sentence corrected** in the draft; the rest is open with the draft |
+| 11 | P3: the extended `analyze5.py` throws on a run with no status change and on a phase without a memory peak | **Code confirmed** | **Fixed**; `pixel4xl/analysis.md` is unchanged by the fix |
+
+Also from the review: `b1-A` belongs outside the pool mainly because it has no B partner; `b3-B`'s two charging readings are two samples and do not give a duration; the Phase B recount (107, 28 and 10 lines) agrees, and the two Pixel 8 count-0 records show a disagreement between the end snapshot and the count without diagnosing an hour offset.
+
+A first attempt to run this review ended at once without output (the local session's command closed Codex's event stream after the first line); it was run again unchanged.
+
 ## State
 
 - **The third smoke check passes** on the APK the timed runs use (`5afdc3a`).
@@ -184,7 +206,7 @@ Not made or excluded, with the reason:
 
 All six valid runs: instrumentation "OK (1 test)", checker OK, display awake in every thermal reading, no other app in front before, during or after (event log), started at thermal status 0 at or below the session's threshold, not charging. Phone clock ran 864 to 897 ms ahead of the host's.
 
-Added after the cloud session's review: **`b3-B` charged for two readings during its pause** (`charge_status=2` at 20:35:59 and 20:36:14 UTC, about two minutes before its queries; every other reading of the six runs shows 4, not charging). The plan excludes a start while charging, not charging during a run, so the run stays valid. Battery level at the starts: 99, 97, 95 and 93% in session 1, 83 and 82% in session 2.
+Added after the cloud session's review: **`b3-B` charged for two readings during its pause** (`charge_status=2` at 20:35:59 and 20:36:14 UTC, about two minutes before its queries; every other reading of the six runs shows 4, not charging; how long it charged between the readings is not known). The plan excludes a start while charging, not charging during a run, so the run stays valid. Battery level at the starts: 99, 97, 95 and 93% in session 1, 83 and 82% in session 2.
 
 ### Indexing 5,000 notes (reference: 300 s)
 
@@ -203,7 +225,7 @@ Added after the cloud session's review: the rate over the last fifth of the note
 
 ### Edit latency, `edit_total` (reference: 200 ms p95)
 
-Warm single-note saves, tokenization and persistence included, on a store of 5,000 notes; 100 puts and 100 updates per run; display awake in every reading of every edits phase.
+Warm single-note saves, tokenization and persistence included, on a store that starts at 5,000 notes and grows to 5,103 with the warm-up and the measured puts (worded after Codex's third review; this said "a store of 5,000 notes"); 100 puts and 100 updates per run; display awake in every reading of every edits phase.
 
 | Config | p95 per run (b1r1, b2, b3) | p50 per run | Pooled over 600 edits, p50 / p95 |
 |---|---|---|---|
@@ -226,7 +248,7 @@ Pooled by kind, n: p50 / p95 ms: A put 300: 116.5 / 631.1, update 300: 135.9 / 6
 
 - The p95 is set by the long notes: in A the notes over 256 tokens (15.5% of the edits) have a p50 of about 590 ms and a p95 of 720 to 760 ms per run; B cuts them to 256 tokens and its p95 falls by about 42%.
 - Only the shortest bucket (1 to 64 tokens, 55% of the edits) has a p95 under 200 ms on this phone, in both configurations.
-- **About a third of all edits take more than 200 ms in both configurations** (33.2% in A, 35.5% in B; added after the cloud session's review). 31.5% of the edits are notes over 128 tokens and nearly all of those exceed 200 ms either way. B lowers how slow the slow edits are (p95 660 to 382 ms), not how many edits are over 200 ms; "42% lower edit p95" alone can be read as B being nearer the reference than it is.
+- **About a third of all edits take more than 200 ms in both configurations** (199 of 600 in A, 213 of 600 in B: 33.2% and 35.5%; added after the cloud session's review). 31.5% of the edits are notes over 128 tokens and nearly all of those exceed 200 ms either way. B lowers how slow the slow edits are (p95 660 to 382 ms), not how many edits are over 200 ms; "42% lower edit p95" alone can be read as B being nearer the reference than it is.
 - **B's higher p95 on notes it does not cut** (65 to 128 tokens: 311.3 against 232.9 ms; 129 to 256: 495.1 against 374.8 ms), with the same or a lower p50. Reworded after the cloud session's review; the first version called it unexplained. For the 169 edits per run whose input is the same under A and B (notes up to 256 tokens), the median of `edit_save`, B minus A within a block, is +0.9, +5.3 and −2.6 ms. Saves slower than their pair by more than 50 ms occur on both sides: 22, 20 and 9 in B against 7, 15 and 13 in A. So the difference is a few slow calls that vary from run to run in both configurations; it is not shown to be a property of B. Per run the 65-to-128 p95 is 224.1, 232.9 and 220.3 ms in A and 333.6, 304.0 and 217.8 ms in B.
 
 ### Query latency (no target)
@@ -255,7 +277,7 @@ Sampled peak PSS of the test process over open, index, pause, queries, edits and
 
 A is above the reference figure in all three runs, B below it in all three (about 41% lower than A). This is the instrumentation process, not a whole app.
 
-Added after the cloud session's review: the lifecycle peak falls in the queries phase in four of the six runs, with the embedder still open after indexing. The index-phase peaks are much tighter than the lifecycle peaks: A 532,105 to 534,282 KiB (545 to 547 MB), B 307,883 to 319,068 KiB (315 to 327 MB). So the run-to-run spread of the lifecycle peak comes from the queries and edits, not from indexing. `mem_peak_kb` is also the figure that compares with Phase B's.
+Added after the cloud session's review: the lifecycle peak falls in the queries phase in four of the six runs, with the embedder still open after indexing. The index-phase peaks are much tighter than the lifecycle peaks: A 532,105 to 534,282 KiB (545 to 547 MB), B 307,883 to 319,068 KiB (315 to 327 MB). For A the run-to-run spread of the lifecycle peak (23,345 KiB) is almost all outside the index phase (2,177 KiB). For B about half of it is in the index phase (11,185 of 22,381 KiB). (Corrected after Codex's third review; this said the spread comes from the queries and edits and not from indexing, which holds for A only.) `mem_peak_kb` is also the figure that compares with Phase B's.
 
 ### Thermal state
 
@@ -268,7 +290,7 @@ Added after the cloud session's review: the lifecycle peak falls in the queries 
 | b2-B | 30.7 / 35.7 / 38.1 °C | 42.1 °C | 24 of 40, 6 of 20, 0 of 4, 0 of 2 |
 | b3-B | 32.2 / 36.6 / 38.8 °C | 43.1 °C | 31 of 40, 13 of 20, 0 of 4, 1 of 2 |
 
-- Thermal status was 0 at the start of the index, queries and edits phases of every run, and never above 1. Status 1 is Android's "light" level. Reworded after the cloud session's review: the first version called it the phone's first throttling level, from 40.0 °C skin. In the six runs the status rose to 1 when skin reached 40.0 °C (10 changes, at 40.0 to 40.7 °C) and returned to 0 only at about 38.0 °C (6 changes, at 37.9 to 38.1 °C), so a reading at status 1 can be as cool as 38.2 °C.
+- Thermal status was 0 at the start of the index, queries and edits phases of every run, and never above 1. Status 1 is Android's "light" level. Reworded after the cloud session's review: the first version called it the phone's first throttling level, from 40.0 °C skin. In the six runs the status rose to 1 when skin reached 40.0 °C (10 changes, at 40.0 to 40.7 °C) and returned to 0 only at about 38.0 °C (6 changes, at 37.9 to 38.1 °C), so a reading at status 1 can be as cool as 38.2 °C. Added after Codex's third review: these are readings 15 s apart, so they show the two levels apart but not the exact switching points. The start-of-phase readings are the last reading before the phase mark, which is rounded to 0.1 s; at `b2-A`'s edits start the next reading (38.4 °C, status 0) came 1 ms after the mark, so that row's 37.9 °C is 15 s old.
 - Most of each index phase ran at thermal status 1: about 71 to 76% of the readings for A and about 58 to 78% for B. Reworded after the cloud session's review; the first version said "throttled". The runs record the status, not whether the processor was slowed. What they measure of slowing is the fall in the indexing rate from the first to the last fifth of the notes: 7 to 13% in A, 0 to 9% in B (under "Indexing" above).
 - The queries and edits follow a 300 s pause, which brought the phone back to status 0 before the queries in every run; during the edits phase status 1 returned in `b1r1-A` (1 of 3 readings), `b3-A` (3 of 3) and `b3-B` (1 of 2).
 - `b3-B` passed the gate at 31.4 °C and read 32.2 °C at the start of its index phase, under 20 s later; in the other runs that rise was 0.3 to 0.4 °C.
@@ -279,14 +301,14 @@ Session 2's block ran with an idle level 1.0 °C higher. Index time: A 905.9 s a
 
 Added after the cloud session's review, on what the two sessions are:
 
-- **A repeat under similar conditions, not a sample of the room's range.** By the plan's rule both sessions had idle levels within 1.0 °C of each other (29.9 and 30.9 °C). The idle phone in this room ran from 27.7 °C at night to 38.4 °C in mid-afternoon on the same day.
+- **A repeat under similar conditions, not a sample of the room's range.** The plan holds each session's threshold within 1.0 °C of the first one (30.8 °C), so two sessions could differ by up to 2.0 °C; the two that ran had idle levels 1.0 °C apart (29.9 and 30.9 °C). The idle phone in this room ran from 27.3 °C at night to 40.6 °C in mid-afternoon on the same day (`pixel4xl/idle-watch.log`). The pooled figures therefore describe the sessions that could start and finish: the night baseline was rejected, the retry opened on a rising late-morning trace, and the afternoon block never started. Room temperature was not measured. (Corrected after Codex's third review; this said the rule holds the sessions within 1.0 °C of each other and gave 27.7 to 38.4 °C.)
 - **Session 2's start was chosen by the idle temperature** (the watcher), which is known before a run and is not a result; the session it started was unchanged.
 - **Session 2 ran at the edge of what the rule allows.** Its baseline was taken while the room warmed: the idle readings rose from 28.8 to 30.7 °C in the 40 minutes before it. `b3-B` then started exactly at the threshold (31.4 °C) after a 37-minute wait, and `b4` could not start.
 - **The first threshold (30.8 °C) was a little warm.** Its baseline was taken minutes after the phone had charged and while it was still cooling; session 1's own baseline 20 minutes later was 0.4 °C lower. No decision changes: the 2 a.m. level was 2.2 °C below session 1's own.
 
 ### What these runs do and do not show
 
-- On the Pixel 4 XL, B (256 tokens) takes about a third less time to index than A (reworded after the cloud session's review; the first version said "a third faster"), has an edit p95 about 42% lower and a process peak about 41% lower; query latency is the same. The share of edits over 200 ms is the same in both, about a third.
+- On the Pixel 4 XL, B (256 tokens) takes about a third less time to index than A (reworded after the cloud session's review; the first version said "a third faster"), has an edit p95 about 42% lower and a process peak about 41% lower; the query figures differ by under 10%, which the plan calls inconclusive (worded after Codex's third review; this said "the same"). About a third of the edits are over 200 ms in both (199 and 213 of 600).
 - Repeat runs agree closely: index time within 1% inside a session, peak memory within 5% for A and 8% for B, edit p95 within 6% for A and 19% for B.
 - Three runs per configuration give no useful interval.
 - Not shown: anything about the Pixel 8-class targets (no Pixel 8 run, by the owner's decision of December 1); whole-app memory; display-off or background behaviour; energy; the retained candidates C, D and E (not asked for).
