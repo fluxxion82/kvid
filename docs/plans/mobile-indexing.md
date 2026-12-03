@@ -890,6 +890,14 @@ Three valid blocks over two sessions (six runs; every run checker OK, display aw
 - The owner noted that the office faces the sun and warms through the day. Session 2 ran with an idle level 1.0 °C above session 1's; its index times were within 2% of session 1's with more readings at thermal status 1. A draft plan for reruns at fixed times of day is at `docs/measurements/2026-11-12-answer5/timeofday/plan-draft.txt` (not in force).
 - Not done: any Pixel 8 run; the retained candidates; whole-app memory; display-off runs. The cloud session had not seen the choice of phone, three points of the plan, the driver fault or the way session 2's start was timed before the runs; it reviewed them on December 2 (next section).
 - Changed on December 2 after that review: the two wordings marked above. The full corrections (charging readings in `b3-B`, the index-phase memory peak, the share of edits over 200 ms, A and B on the same notes) are in the measurement README's results section and in `pixel4xl/analysis.md`. The evening retry of block 4 has not happened: the phone was detached from 00:11 UTC on December 2.
+- **Added on December 3: block 4 is valid as `b4r1`** (session 3, 01:22 to 02:25 UTC on December 3, early evening local; idle level 30.00 °C, threshold 30.5 °C). The campaign has ended with four valid blocks over three sessions, eight runs. The table and bullets above are the three-block figures that the cloud session reviewed. With four blocks:
+  - 5,000 notes indexed: A 900.1 to 908.5 s, B unchanged at 608.8 to 619.1 s.
+  - `edit_total` p95 per run: A 631.1, 668.1, 652.8, 673.6 ms; B 427.0, 369.8, 361.3, 373.0 ms. Pooled over 800 edits, p50 / p95: A 132.4 / 663.8 ms, B 136.9 / 382.0 ms. Notes of 1 to 64 tokens (444 edits): A 88.3 / 151.3 ms, B 89.1 / 165.9 ms. Edits over 200 ms: 265 and 288 of 800 (33.1% and 36.0%).
+  - `query_hybrid` p95 pooled over 800 queries: A 169.9 ms, B 172.1 ms.
+  - `mem_lifecycle_peak_kb`: both ranges unchanged.
+  - B against A is unchanged: about 32% less index time, 42% lower edit p95, 41% lower process peak.
+  - Block 4 ran on a full battery on external power (`charge_status=5`, level 100 in every reading); the first three blocks did not. It is valid under the plan, which excludes a start while charging. The cloud session has not reviewed this block.
+  - With four blocks B has more slow saves than A on the notes it does not cut in three blocks (72 against 48 saves slower than their pair by more than 50 ms); the measurement README no longer says this is run-to-run variation alone.
 
 ## Cloud session's review of the timed runs on the Pixel 4 XL (December 2, cloud session)
 
