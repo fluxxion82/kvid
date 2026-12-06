@@ -1,0 +1,58 @@
+Review read-only, high effort. Do the review yourself; do not delegate. Report findings as P1/P2/P3 with
+file:line, and say what you ran or read. Treat every claim below and in the plan as a claim to check.
+
+Subject: docs/plans/targeted-vector-save.md in this checkout (branch `planning` at 5a07995), a plan written
+by the cloud session on December 6. No code has been written for it. It follows your third review
+(docs/measurements/2026-11-12-answer5/codex-review-3-2026-12-02.md, third P2) and the addendum at the end of
+docs/measurements/2026-11-12-answer5/cloud-review-2026-12-02.md.
+
+The code the plan describes is not in this checkout's working tree. Read it from git at commit 5afdc3a
+(branch phase-5-mobile-indexing), for example `git show 5afdc3a:<path>`:
+  kvid-core/src/commonMain/kotlin/com/kvid/store/Kvid.kt            (indexVectors, pendingInputs, storeVectors, vectorStatus)
+  kvid-core/src/commonTest/kotlin/com/kvid/store/VectorSearchTest.kt
+  kvid-embed-onnx/src/commonTest/kotlin/com/kvid/embed/IndexingMeasurementTest.kt
+  kvid-embed-onnx/scripts/check_measure_lines.py and test_check_measure_lines.py
+The plan would branch the store change from `main`; say if `main` differs from 5afdc3a in the code that matters.
+
+A. The problem statement.
+   - Does `indexVectors(embedder, maxDocuments = 1)` at 5afdc3a do what the plan's three numbered points say,
+     at the lines it names? Is "found last" right for the note just written? Are the two counts as described?
+   - Are the figures under "What is measured, and what is not" quoted correctly from the records on this
+     branch, and is the line between measured and not measured drawn in the right place?
+
+B. The design.
+   - Is `indexVectors(embedder, ids: Collection<DocumentId>): VectorSaveReport` sound against the store as it
+     is: lookup by key through `current.doc_id`, spec checked before embedding and again inside the write
+     transaction, embedder outside the store lock, the existing conditional insert, rejection inside a
+     transaction and on a read-only store? Name anything the bulk call guarantees that this would lose.
+   - Concurrency: an update or delete during embedding; two targeted calls for the same id; a targeted call
+     racing the bulk call; duplicate ids in one call; a call that is cancelled between embedding and the write.
+   - Does an overload named `indexVectors` beside the existing one risk ambiguous calls or a silent change
+     of meaning for existing callers (default arguments, named arguments, Swift export)?
+   - Is anything missing from "Not in this plan" that the plan in fact depends on?
+
+C. The four open points. Give a recommendation on each, with the reason:
+   1. document id or version id (you suggested capturing the exact committed version);
+   2. an unknown id counted as skipped, or an error;
+   3. whether `skipped` should be split by reason;
+   4. whether the bulk report's `pending` should be made optional in the same change.
+
+D. The tests listed for step 2. Which listed test would not catch the fault it is meant to catch, and which
+   faults have no test (think of the concurrency cases in B, the batch limit, and the report's counts)?
+
+E. Step 1's measurement. The plan wants, on the same calls in the edits phase of IndexingMeasurementTest,
+   the time of embedding alone, the store's lookup, the vector write and the report's counts, by "an
+   internal timing hook in the store or a test-side replay of the steps".
+   - Can either method separate store work from embedding on the same calls? What does each one perturb
+     (a second embedding of the same text on a warm model, cache state, lock order, the sampler thread)?
+   - Would the four parts sum to `edit_save`, and what is left over if they do not?
+   - Is one JVM sweep (500, 5,000, 20,000 notes) and one phone smoke run enough to state "how much of an
+     edit is store work" per token-length bucket, as "Done when" requires, or only to show the split exists?
+   - Step 3 adds `editpath=scan|targeted` with default `scan`. Does that keep earlier result lines comparable,
+     and what must check_measure_lines.py verify for the new field?
+   - Step 4's phone comparison: `scan` against `targeted` as the two configurations of a block at 256 tokens
+     and 5,000 notes, edit phase only. Is that design able to show the difference, given the run-to-run
+     spread in the answer-5 results (docs/measurements/2026-11-12-answer5/README.md, "Edit latency")?
+
+F. Anything else in the plan that is worded more strongly than its evidence, or that would let a default or
+   the bulk call's behaviour change without the plan saying so.
