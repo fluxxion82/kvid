@@ -76,7 +76,7 @@ suspend fun indexVectors(embedder: Embedder, ids: Collection<DocumentId>): Vecto
 
 ## Tests (step 2)
 
-With a counting fake embedder, as `VectorSearchTest` already uses:
+With fake embedders like those in `VectorSearchTest`, one of them counting its calls:
 
 - embeds exactly the given documents and leaves other pending documents pending;
 - skips a document that already has a vector, without calling the embedder for it;
