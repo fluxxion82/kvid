@@ -444,7 +444,8 @@ At this size exact search is well within interactive latency on every target, so
 - **Edit, write to saved vector, p95:** 631 to 668 ms for A and 361 to 427 ms for B. Only notes of up to 64 tokens are under 200 ms (147 to 157 ms). About a third of all edits exceed 200 ms in both.
 - **Memory, sampled test-process peak:** 545 to 569 MB for A, above the 500 MB reference in every run; 315 to 338 MB for B.
 - **Query p95 at 5,000 notes:** about 170 ms for hybrid search in both, on a synthetic vocabulary.
-- **Found in review:** about 40 to 55 ms of each edit is store work that is neither the embedding nor the write. Part of it grows with the number of notes, because `indexVectors` for one note walks and counts the whole store. A `kvid-core` change could remove that part; it waits on the owner.
+- **Found in review:** `indexVectors` for one note walks and counts the whole store, so part of each edit grows with the number of notes (on the JVM, `edit_save` p50 is 11.5, 17.3 and 35.0 ms at 500, 5,000 and 20,000 notes). How much of an edit that is on a phone is not measured. A plan for a targeted save is [targeted-vector-save.md](plans/targeted-vector-save.md); it waits for Codex's review and the owner's go-ahead.
+- **Block 4 (December 3):** valid, so the campaign ended with four blocks over three sessions; the figures above are the three-block ones and moved little.
 - **Open for the owner:**
   - whether to adopt 256 tokens before the notes evaluation;
   - how to restate the 5-minute goal and the 200 ms edit target;

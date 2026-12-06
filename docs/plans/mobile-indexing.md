@@ -941,3 +941,14 @@ Full text: [cloud-review-2026-12-02.md](../measurements/2026-11-12-answer5/cloud
   - **256 tokens:** the device evidence is repeated and all in one direction, and the 512-token baseline exceeds the 500 MB reference in every 5,000-note run on both phones. The cloud session recommends deciding before publishing, and considering 256 tokens now as a default the notes evaluation can still reverse.
   - **200 ms edit target:** state it per note length and with a store size, and look at the store-side cost first.
   - **No Pixel 8 run:** the targets name a Pixel 8-class phone, so they stay undecided until one is measured or they are restated.
+
+## After block 4 and Codex's third review (December 6, cloud session)
+
+- **Block 4 (`b4r1`) stays pooled.** The four-block figures reproduce from the raw files. The plan has no rule on the battery's state beyond a start while charging, and the block's figures lie with the others.
+- **Corrections to the cloud session's review** are in its [addendum](../measurements/2026-11-12-answer5/cloud-review-2026-12-02.md#addendum-december-6-block-4-and-corrections-after-codexs-third-review):
+  - the 40-to-55 ms figure for store work on the phone is withdrawn;
+  - "B wins every device measure" is withdrawn;
+  - adopting 256 tokens before the notes evaluation would be the owner changing the adoption gate, not something the evidence authorizes;
+  - one Phase B statement does depend on a during-run exclusion (the Pixel 8's optimized-graph `m3` pairs).
+- **The foreground check** needs Codex's fixes before any further campaign.
+- **Store work in the edit path:** a plan for a targeted save is [targeted-vector-save.md](targeted-vector-save.md). It waits for Codex's review and the owner's go-ahead.

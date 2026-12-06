@@ -229,3 +229,49 @@ All three targets name a Pixel 8-class phone and none has been measured there wi
 ## 5. For Codex
 
 The prompt is `codex-review-3-prompt.txt` in this directory.
+
+## Addendum, December 6: block 4, and corrections after Codex's third review
+
+Written by the cloud session after the local session's addendum of December 3 (`planning` at `f65f628`) and [Codex's third review](codex-review-3-2026-12-02.md). The text above is left as written on December 2; where this addendum differs, the addendum holds.
+
+### Block 4 (`b4r1`)
+
+The four-block figures in the README reproduce from the raw files: index times, per-run and pooled edit and query percentiles, edits over 200 ms (265 and 288 of 800), memory peaks and the paired comparison. The checker passes both new raw files, and both runs show the display awake and `charge_status=5` at level 100 in every reading.
+
+Answers to the local session's five points:
+
+1. **`b4r1` stays pooled.**
+   - The plan excludes a start while charging and nothing else about power, and exclusions are decided by the plan's rules only. Dropping the block now would be a decision made with its result in view.
+   - Its figures lie inside or next to the other blocks' ranges. A: 908.5 s against 900.1 to 905.9; edit p95 673.6 ms against 631.1 to 668.1. B: 614.3 s against 608.8 to 619.1; edit p95 373.0 ms against 361.3 to 427.0.
+   - I withdraw "one more reason not to pool `b1-A`". Codex is right that the reason is the missing partner and the exclusion. The power state is a condition to record, not a ground for exclusion.
+   - Report the power state per run in the tables, and keep the three-block figures available, as the README already does.
+   - Two runs on a full battery and external power (`b1-A`, `b4r1-A`) took 902.6 and 908.5 s, against 900.1 to 905.9 s for the three on battery. That shows no effect of the power state at this resolution. It is two runs.
+2. **B's tail on notes it does not cut: "neither shown nor ruled out" is right, and my wording was too strong.**
+   - Over all four blocks, 72 of the 676 pairs have B slower by more than 50 ms and 48 have A slower. The paired median is +0.9 ms and the mean +5.6 ms.
+   - B has more slow saves in three blocks of four, and the higher 65-to-128 p95 in three of four.
+   - Slow calls cluster within a run, so the pairs are not independent and no test on them would be sound. One edit position is slow for B in three blocks (a 198-token note); the others do not repeat.
+   - If the effect is real it is small beside what B gains on long notes: about 6 ms per edit on average, against about 250 ms saved on each note over 256 tokens.
+3. **Index-phase memory spread: agreed.** With four blocks the index-phase peaks spread 7,307 KiB in A and 14,580 KiB in B, against 23,345 and 22,381 KiB for the lifecycle peaks. The index-phase peak is tighter, most clearly in A, and the lifecycle spread is not all from queries and edits.
+4. **18%, not 19%: agreed.**
+5. **The foreground check.** Codex's P2 on it stands for all eight runs. What the runs support is: the launcher was in front at both snapshots, and the event log returned no matching event between them. Fix the check before any further campaign: bracket the snapshots with sub-second bounds, parse the exact tag and component, check the dump's exit status, and carry "foreground unknown" through the queue. Try it on mock logs before use.
+
+### Corrections to this review after Codex's third review
+
+- **Store work in the edit path (section 4).**
+  - **Withdrawn:** the figure of 40 to 55 ms as a measured cost of store work on the phone, and the sentence that the store's share "is what puts notes of 65 to 128 tokens over 200 ms". The comparison crossed experiments with different texts, warm-up and sessions.
+  - **Still stands:** in this benchmark every single-note `indexVectors` call walks the live notes and counts them twice (Codex confirmed the scan with the pinned table definitions), and on the JVM the save grows with the store.
+  - **What the phone data do show:** the tail is in the combined embed-and-save step. `edit_save` p95 for 65 to 128 tokens was 221.9 ms (A) and 298.4 ms (B) in the first three blocks, before the document write is added. Phase B's matching embedding-only p95s were 110.1 and 120.8 ms.
+  - **Not measured:** how much of that step is store work on the phone, and what would bring the bucket under 200 ms. Timing the embedding and the store operations on the same calls would say. [targeted-vector-save.md](../../plans/targeted-vector-save.md) plans that.
+- **The 256-token default (section 4).**
+  - **Withdrawn:** "wins every device measure". On this phone B has the higher overall median, the higher p95 on short and mid-length notes, and the higher share of edits over 200 ms.
+  - **Recast:** adopting 256 tokens before the notes evaluation is not something the evidence authorizes under the rules as written. It would be the owner changing the adoption gate in [notes-evaluation.md](../../plans/notes-evaluation.md), which requires Part R. The public-set verdict (PASS) is unaffected either way.
+  - **Still stands:** the input limit is part of the vector spec, so the decision is cheaper before publishing than after; and the 512-token baseline exceeds the 500 MB reference in every 5,000-note run on both phones.
+- **Phase B (section 2).** "No Phase B conclusion depends on the count" was too strong. Codex found one that does: on the Pixel 8, the statement that no optimized-graph `m3` pair was free of thermal status 1 or interruption depends on excluding block 2 through the hand-read dump. Kept, that block gives a ratio of 1.139. The overall conclusion, no speed gain demonstrated, survives.
+- **Thermal transitions (section 1).** My counts of 12 rises and 7 returns included `b1-A`. For the valid runs they are 10 and 6 over three blocks, and 13 and 8 over four. They show apparent hysteresis, not exact switching thresholds.
+- **The time-of-day draft (section 3).**
+  - **Withdrawn:** the forecast that index-time differences will most likely stay under 5%. One block in a room 1 °C warmer does not support a forecast.
+  - **Agreed with Codex:**
+    - startability at the assigned time is an outcome of its own;
+    - regular-gate pairs are the primary comparison, and settled-gate runs are descriptive;
+    - charging is flagged in every phase, the pause included;
+    - a thermometer beside the phone is needed if room temperature is the question.
