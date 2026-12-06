@@ -896,7 +896,7 @@ Three valid blocks over two sessions (six runs; every run checker OK, display aw
   - `query_hybrid` p95 pooled over 800 queries: A 169.9 ms, B 172.1 ms.
   - `mem_lifecycle_peak_kb`: both ranges unchanged.
   - B against A is unchanged: about 32% less index time, 42% lower edit p95, 41% lower process peak.
-  - Block 4 ran on a full battery on external power (`charge_status=5`, level 100 in every reading); the first three blocks did not. It is valid under the plan, which excludes a start while charging. The cloud session has not reviewed this block.
+  - Block 4 ran on a full battery on external power (`charge_status=5`, level 100 in every reading); the first three blocks did not. It is valid under the plan, which excludes a start while charging. The cloud session reviewed this block on December 6 and it stays pooled (its addendum, in the next section).
   - With four blocks B has more slow saves than A on the notes it does not cut in three blocks (72 against 48 saves slower than their pair by more than 50 ms); the measurement README no longer says this is run-to-run variation alone.
 
 ## Cloud session's review of the timed runs on the Pixel 4 XL (December 2, cloud session)

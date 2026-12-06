@@ -1,6 +1,6 @@
 # Answer-5 measurements: smoke checks, Codex's reviews, run plan, and the timed runs on the Pixel 4 XL (November 12 to December 3, 2026)
 
-For "Measurements added for the targets in answer 5" in [docs/plans/mobile-indexing.md](../../plans/mobile-indexing.md). Local session. Code: `phase-5-mobile-indexing` at `6e41d47` (first smoke check), `31f1e0c` (second) and `5afdc3a` (third), clean tree each time. **The smoke checks are not measurement results. The results of the timed runs, made on a Pixel 4 XL on December 1 and December 3 (UTC), are in the last section**, "Results of the timed runs on the Pixel 4 XL"; they are Pixel 4 XL figures and decide no target. (Title and this paragraph changed on December 2 after the cloud session's review; they still said that no timed run existed.) The first smoke check (`6e41d47`) found two reporting faults and Codex found the cause of one of them. The cloud session fixed them at `31f1e0c`, and the second smoke check passes on that commit. Codex's second review then found gaps in the checker and a fragile open mark; the cloud session fixed those at `5afdc3a`, and the third smoke check passes there. The owner then decided to hold the display on and to make the runs on the Pixel 4 XL, not the Pixel 8. The plan was committed, the owner gave the go-ahead, and the runs were made on December 1. The cloud session reviewed them on December 2 (`cloud-review-2026-12-02.md`). A fourth block was run on December 3 (UTC) and added to the results; the cloud session has not reviewed it.
+For "Measurements added for the targets in answer 5" in [docs/plans/mobile-indexing.md](../../plans/mobile-indexing.md). Local session. Code: `phase-5-mobile-indexing` at `6e41d47` (first smoke check), `31f1e0c` (second) and `5afdc3a` (third), clean tree each time. **The smoke checks are not measurement results. The results of the timed runs, made on a Pixel 4 XL on December 1 and December 3 (UTC), are in the last section**, "Results of the timed runs on the Pixel 4 XL"; they are Pixel 4 XL figures and decide no target. (Title and this paragraph changed on December 2 after the cloud session's review; they still said that no timed run existed.) The first smoke check (`6e41d47`) found two reporting faults and Codex found the cause of one of them. The cloud session fixed them at `31f1e0c`, and the second smoke check passes on that commit. Codex's second review then found gaps in the checker and a fragile open mark; the cloud session fixed those at `5afdc3a`, and the third smoke check passes there. The owner then decided to hold the display on and to make the runs on the Pixel 4 XL, not the Pixel 8. The plan was committed, the owner gave the go-ahead, and the runs were made on December 1. The cloud session reviewed them on December 2 (`cloud-review-2026-12-02.md`). A fourth block was run on December 3 (UTC) and added to the results; the cloud session reviewed it on December 6 and it stays pooled.
 
 | File | Content |
 |---|---|
@@ -11,7 +11,7 @@ For "Measurements added for the targets in answer 5" in [docs/plans/mobile-index
 | `smoke3-pixel4xl-index.txt`, `smoke3-pixel4xl-tune.txt`, `smoke3-checker.txt` | Third smoke check, APK at `5afdc3a`, and the output of the checker at `5afdc3a` on the third, second and first smoke files |
 | `codex-review-2026-11-12.md`, `codex-review-prompt.txt` | Codex's review of the measurement code, the retained candidates' quality and the notes-evaluation proposal, and the prompt it was given. Local paths are shortened to repository paths; nothing else is changed |
 | `codex-review-2-2026-11-12.md`, `codex-review-2-prompt.txt` | Codex's second review: the fixes at `31f1e0c` and the revised documents. Local paths shortened as before |
-| `driver/` | The driver for the timed runs, as tried on the Pixel 4 XL. Serials are passed in the environment |
+| `driver/` | The driver for the timed runs. Serials are passed in the environment. The eight runs were made with the version at `f65f628`; on December 6 the foreground check was changed for any further campaign (`fg.sh`, new `fgparse.py`, `run5.sh`, `queue5.sh`) and `test_fg.py` tries it on mock logs. The changed check has not run on a phone |
 | `plan.txt` | The run plan for the timed runs on the Pixel 4 XL at `5afdc3a`, committed before the first timed run and not changed afterwards |
 | `pixel4xl/driver-fault-2026-12-01.md` | A fault in the driver's foreground check, found after the first timed run: what it did, the fix, and what it may mean for Phase B |
 | `pixel4xl/baseline-session1.log` | Session 1's own baseline (threshold 30.4 °C) |
@@ -144,7 +144,7 @@ What these lines show beyond the checker:
 
 | # | Finding | Checked by the local session | Done |
 |---|---|---|---|
-| 1 | P2: the foreground check can still miss a disturbance or invent one. Whole-second bounds against fractional event times; the before and after snapshots are taken apart from the time stamps; the filter skips any package containing `com.kvid`, matches the tag anywhere in a line, and does not check the dump's exit status. For the six runs it supports "launcher at both snapshots, no matching event returned" | **Code confirmed** in `driver/fg.sh` and `driver/run5.sh`. Not tried on the phone | Not changed: the watcher may still start block 4 with this driver, and a second change of the check during the campaign is the cloud session's to decide |
+| 1 | P2: the foreground check can still miss a disturbance or invent one. Whole-second bounds against fractional event times; the before and after snapshots are taken apart from the time stamps; the filter skips any package containing `com.kvid`, matches the tag anywhere in a line, and does not check the dump's exit status. For the six runs it supports "launcher at both snapshots, no matching event returned" | **Code confirmed** in `driver/fg.sh` and `driver/run5.sh`. Not tried on the phone | Not changed during the campaign: the watcher could still start block 4 with this driver. Changed on December 6, after the campaign, at the cloud session's request and tried on mock logs (see "State"); not yet run on a phone |
 | 2 | P2: one Phase B conclusion does depend on the during-run check: the Pixel 8 `m3` statement that no optimized-graph pair was free of status 1 or interruption rests on excluding block 2 from the hand-read usage dump (its cell kept, the same-block ratio is 420.3 / 369.1 = 1.139). "No speed gain demonstrated" survives | Not checked | For the cloud session |
 | 3 | P2: the edit figures establish store work that scales, but subtracting percentiles across experiments cannot assign 40 to 55 ms to the store or say what brings 65-to-128-token notes under 200 ms. Phase B's matching embedding-only p95s were 110.1 and 120.8 ms; `edit_save` p95 here was already 221.9 and 298.4 ms. A version-targeted save is sound in principle; time embedding and store work on the same calls | Not checked. The results section already keeps this finding out | For the cloud session and the owner |
 | 4 | P2: adopting 256 tokens now would waive the documented notes-adoption gate (Part R before a default changes). "Wins every device measure" is contradicted by B's higher short- and mid-length edit p95s, higher overall median and higher share over 200 ms on this phone | Figures confirmed (tables above) | Owner's decision |
@@ -184,9 +184,17 @@ A first attempt to run this review ended at once without output (the local sessi
   - Session 3 started at 01:01 UTC, at the watcher's first try since it was armed again: idle level 30.00 °C (last 15 readings 29.9 to 30.2), threshold 30.5 °C, 0.3 °C below the first (`pixel4xl/baseline-session3.log`).
   - `b4r1-B` ran from 01:22 to 01:39 UTC and `b4r1-A` from 02:03 to 02:25, after a 24-minute wait for the threshold. Both: instrumentation "OK (1 test)", checker OK, display awake in every reading, launcher in front before and after with no other app in the event log, started at thermal status 0.
   - **The campaign has ended: four valid blocks over three sessions.** The watcher has stopped. The results section below is updated to four blocks and says which figures changed.
-  - Two things to know about this block. The battery was full on external power (`charge_status=5` at level 100 in every reading), unlike the first three blocks. And the foreground check is the one that Codex's third review found weak; it was not changed, so it is the same check as for the six earlier valid runs. The cloud session has not seen this block.
+  - Two things to know about this block. The battery was full on external power (`charge_status=5` at level 100 in every reading), unlike the first three blocks. And the foreground check is the one that Codex's third review found weak; it was not changed, so it is the same check as for the six earlier valid runs. The cloud session had not seen this block when this was written; it judged it on December 6 (next point).
+- **December 6: the cloud session judged block 4** (addendum at the end of `cloud-review-2026-12-02.md`, `planning` at `5a07995`). `b4r1` stays pooled; the four-block figures reproduce from the raw files with its own code; the three rewordings of December 3 are accepted. It asked for the power state per run in the results tables (added, "Power" column) and for the foreground check to be fixed before any further campaign and tried on mock logs first (done on December 6, see "The driver" below; not yet used on a phone). It also withdrew several statements of its review after Codex's third review; they are listed in that addendum.
 - **Open after the review, not done:** on the Pixel 8, compare one event of known time in `dumpsys usagestats` with the event log when that phone is next attached (no run needed); the owner's decisions listed at the end of the cloud session's review.
 - **The driver** (`driver/`): `campaign5.sh`, the settling condition and the display exclusion were added on December 1; the settling condition ran in the first baseline, the other two have not run on a phone before the campaign.
+- **December 6: the foreground check was changed as Codex's third review and the cloud session's addendum ask.** It was not used for any run of this campaign; the eight valid runs were checked by the version at `f65f628`, for which the statement stays "launcher in front at both snapshots, no matching event returned between them".
+  - **Bounds.** `run5.sh` reads the phone's clock in milliseconds before the first snapshot of the app in front and after the last one, and `fg.sh` counts resumes between those two times, both inclusive. A change in the last fraction of a second is no longer dropped, and nothing before the window is counted.
+  - **Parsing** (`fgparse.py`). Only entries whose tag is exactly `wm_set_resumed_activity` are read, and the package is taken from the entry's component and compared whole with the launcher's and the test package's names. A package that only contains `com.kvid` or the launcher's name is counted as another app.
+  - **Exit status.** A dump that ends unsuccessfully gives "unknown", never a count. So do an empty dump and a resume entry inside the window that cannot be parsed.
+  - **"Foreground unknown" is kept apart.** `run5.sh` ends with exit 10 for it (a failed or unreadable dump, or an event log that does not cover the run; the latter was exit 5 before) and `queue5.sh` lists the block as "foreground unknown", not as "another app in front". A known disturbance still gives exit 5, also when a dump failed as well.
+  - **Tried on mock logs:** `python3 -I driver/test_fg.py`, 38 tests, all pass: the parser alone, `fg.sh` with a mock `adb`, and `run5.sh` and `queue5.sh` with the same mock. The check at `f65f628`, given the same mock logs, shows each of the five faults Codex named (0 for an unrelated `com.kvid` package, 1 for the tag's text under another tag, 0 for a resume in the last fraction of a second, 1 for a resume 300 ms before the window, 0 for a partial dump).
+  - **Not done:** the mock lines follow Android's documented layout of `logcat -b events -v epoch` and `dumpsys activity activities`; they have not been compared with a dump from the phone, since no device work is to be done before the owner's go-ahead. That comparison and one smoke run come before the check is used in a campaign. Whether a block with an unknown foreground is excluded and repeated (what `queue5.sh` does now) is for the next run plan to say.
 
 ## Results of the timed runs on the Pixel 4 XL (December 1 and 3 UTC, local session)
 
@@ -196,7 +204,7 @@ Configurations: **A** `model=bge-fp32` (baseline, 512 tokens); **B** `model=bge-
 
 **Changed on December 2 after the cloud session's review** (`cloud-review-2026-12-02.md`); every changed passage below says so. No measured figure of the first version changed. Added: `b3-B`'s two charging readings and `b1-A`'s full battery; the index-phase memory peak and the phase in which the lifecycle peak falls; the share of edits over 200 ms; what the two sessions do and do not sample. Reworded: "throttled" is now "at thermal status 1", with the fall in throughput beside it; the status level's two temperatures; the by-length table, which compared unlike groups of notes for 129 to 256 tokens; B's higher p95 on notes it does not cut; "a third faster".
 
-**Updated on December 3 with block 4 (`b4r1`, session 3).** Every table and pooled figure below now covers four blocks; passages changed for it say so where the wording changed. The cloud session reviewed the three-block figures, not these. Changed against three blocks:
+**Updated on December 3 with block 4 (`b4r1`, session 3).** Every table and pooled figure below now covers four blocks; passages changed for it say so where the wording changed. The cloud session reviewed the three-block figures on December 2 and these on December 6 (its addendum). Changed against three blocks:
 
 | Figure | Three blocks | Four blocks |
 |---|---|---|
@@ -227,7 +235,7 @@ The by-length rows moved by up to 15 ms (table under "Edit latency"). No stateme
 
 Not made or excluded, with the reason:
 
-- **`b1-A`** (01:53 to 02:15 UTC): excluded by the driver for "another app in front during the run". That was a fault of the driver's check, which read the hour before the run (`pixel4xl/driver-fault-2026-12-01.md`); the phone's event log shows no other app in front. The exclusion stands because the plan decides by the driver's check and the block had lost its second run; its figures (902.6 s, `edit_total` p95 638.2 ms, peak 527,655 KiB) are close to the valid A runs and are not pooled. Added after the cloud session's review: `b1-A` also ran on a full battery (`charge_status=5` at level 100 in all 89 readings), while every valid run shows `charge_status=4` with the level falling; one more difference from the valid runs and one more reason not to pool it. (December 3: that difference no longer separates it from all valid runs. Both `b4r1` runs also show `charge_status=5` at level 100; see below.)
+- **`b1-A`** (01:53 to 02:15 UTC): excluded by the driver for "another app in front during the run". That was a fault of the driver's check, which read the hour before the run (`pixel4xl/driver-fault-2026-12-01.md`); the phone's event log shows no other app in front. The exclusion stands because the plan decides by the driver's check and the block had lost its second run; its figures (902.6 s, `edit_total` p95 638.2 ms, peak 527,655 KiB) are close to the valid A runs and are not pooled. Added after the cloud session's review: `b1-A` also ran on a full battery (`charge_status=5` at level 100 in all 89 readings), while every valid run shows `charge_status=4` with the level falling; one more difference from the valid runs and one more reason not to pool it. (The cloud session withdrew "one more reason not to pool it" on December 6: the reason is the missing second run and the exclusion; the power state is a condition to record.) (December 3: that difference no longer separates it from all valid runs. Both `b4r1` runs also show `charge_status=5` at level 100; see below.)
 - **Session 2's first try**: not run, by the plan's rule on thresholds.
 - **`b4`**: the gate timer ran out before its first run (B). Two hours after `b3-B` ended the phone, idle with the launcher in front, read 38.4 °C skin and 35.6 °C battery (22:40 UTC, 2:40 p.m. local) against a threshold of 31.4 °C. The owner's note explains it: the office faces the sun and warms through the day. No run was made. Block 4 was run again as `b4r1` in session 3 on December 3 (UTC) and is valid; this section was updated with it.
 
@@ -239,16 +247,18 @@ Added on December 3: **both `b4r1` runs show `charge_status=5` (full) at level 1
 
 ### Indexing 5,000 notes (reference: 300 s)
 
-| Run | Session | Config | `index_total_ms` | Notes/s | Early / late notes/s |
-|---|---|---|---|---|---|
-| b1r1-A | 1 | A | 903.9 s | 5.53 | 5.98 / 5.22 |
-| b2-A | 1 | A | 900.1 s | 5.55 | 5.92 / 5.39 |
-| b3-A | 2 | A | 905.9 s | 5.52 | 5.87 / 5.44 |
-| b4r1-A | 3 | A | 908.5 s | 5.50 | 5.89 / 5.38 |
-| b1r1-B | 1 | B | 608.8 s | 8.21 | 8.78 / 8.02 |
-| b2-B | 1 | B | 614.4 s | 8.14 | 8.14 / 8.11 |
-| b3-B | 2 | B | 619.1 s | 8.08 | 8.62 / 7.92 |
-| b4r1-B | 3 | B | 614.3 s | 8.14 | 8.67 / 8.05 |
+The "Power" column in this table and in the memory and thermal tables was added on December 6, as the cloud session's addendum asks: the `charge_status` of the run's thermal readings (2 charging, 4 not charging, 5 full) and the battery level at the first and the last reading. Per phase: `pixel4xl/analysis.md`, "Charge state and battery".
+
+| Run | Session | Config | `index_total_ms` | Notes/s | Early / late notes/s | Power: `charge_status`; level, first to last reading |
+|---|---|---|---|---|---|---|
+| b1r1-A | 1 | A | 903.9 s | 5.53 | 5.98 / 5.22 | 4; 99 to 98% |
+| b2-A | 1 | A | 900.1 s | 5.55 | 5.92 / 5.39 | 4; 93 to 92% |
+| b3-A | 2 | A | 905.9 s | 5.52 | 5.87 / 5.44 | 4; 83 to 82% |
+| b4r1-A | 3 | A | 908.5 s | 5.50 | 5.89 / 5.38 | 5; 100% |
+| b1r1-B | 1 | B | 608.8 s | 8.21 | 8.78 / 8.02 | 4; 97 to 96% |
+| b2-B | 1 | B | 614.4 s | 8.14 | 8.14 / 8.11 | 4; 95 to 94% |
+| b3-B | 2 | B | 619.1 s | 8.08 | 8.62 / 7.92 | 4, with 2 in two readings of the pause; 82 to 81% |
+| b4r1-B | 3 | B | 614.3 s | 8.14 | 8.67 / 8.05 | 5; 100% |
 
 Range: A 900.1 to 908.5 s, B 608.8 to 619.1 s. B takes about 32% less time than A (ratio 0.673, 0.683, 0.683 and 0.676 in the four blocks), which is 47% more notes per second. Both are far above the 300 s written for a Pixel 8-class phone. Phase B measured 896 s and 607 s on this phone.
 
@@ -297,16 +307,16 @@ Per run, `query_hybrid` p95 lies between 163.9 and 175.2 ms. A and B differ by u
 
 Sampled peak PSS of the test process over open, index, pause, queries, edits and close. The two columns for the index phase and the phase of the peak were added after the cloud session's review.
 
-| Run | Config | Lifecycle peak | In phase | Index-phase peak, `mem_peak_kb` | Samples (at phase boundaries) |
-|---|---|---|---|---|---|
-| b1r1-A | A | 532,689 KiB (545 MB) | index | 532,689 KiB (545 MB) | 9544 (0) |
-| b2-A | A | 556,034 KiB (569 MB) | queries | 532,105 KiB (545 MB) | 9445 (0) |
-| b3-A | A | 535,672 KiB (549 MB) | queries | 534,282 KiB (547 MB) | 9482 (1) |
-| b4r1-A | A | 539,412 KiB (552 MB) | index | 539,412 KiB (552 MB) | 9501 (0) |
-| b1r1-B | B | 319,178 KiB (327 MB) | queries | 318,238 KiB (326 MB) | 7924 (0) |
-| b2-B | B | 307,883 KiB (315 MB) | index | 307,883 KiB (315 MB) | 8038 (1) |
-| b3-B | B | 330,264 KiB (338 MB) | queries | 319,068 KiB (327 MB) | 7928 (0) |
-| b4r1-B | B | 322,463 KiB (330 MB) | index | 322,463 KiB (330 MB) | 7897 (0) |
+| Run | Config | Lifecycle peak | In phase | Index-phase peak, `mem_peak_kb` | Samples (at phase boundaries) | Power: `charge_status`; level, first to last reading |
+|---|---|---|---|---|---|---|
+| b1r1-A | A | 532,689 KiB (545 MB) | index | 532,689 KiB (545 MB) | 9544 (0) | 4; 99 to 98% |
+| b2-A | A | 556,034 KiB (569 MB) | queries | 532,105 KiB (545 MB) | 9445 (0) | 4; 93 to 92% |
+| b3-A | A | 535,672 KiB (549 MB) | queries | 534,282 KiB (547 MB) | 9482 (1) | 4; 83 to 82% |
+| b4r1-A | A | 539,412 KiB (552 MB) | index | 539,412 KiB (552 MB) | 9501 (0) | 5; 100% |
+| b1r1-B | B | 319,178 KiB (327 MB) | queries | 318,238 KiB (326 MB) | 7924 (0) | 4; 97 to 96% |
+| b2-B | B | 307,883 KiB (315 MB) | index | 307,883 KiB (315 MB) | 8038 (1) | 4; 95 to 94% |
+| b3-B | B | 330,264 KiB (338 MB) | queries | 319,068 KiB (327 MB) | 7928 (0) | 4, with 2 in two readings of the pause; 82 to 81% |
+| b4r1-B | B | 322,463 KiB (330 MB) | index | 322,463 KiB (330 MB) | 7897 (0) | 5; 100% |
 
 A is above the reference figure in all four runs, B below it in all four (about 41% lower than A). This is the instrumentation process, not a whole app.
 
@@ -314,16 +324,16 @@ Added after the cloud session's review: the lifecycle peak falls in the queries 
 
 ### Thermal state
 
-| Run | Skin at index / queries / edits start | Highest skin | Readings at status 1: index, pause, queries, edits |
-|---|---|---|---|
-| b1r1-A | 30.8 / 36.1 / 38.2 °C | 42.7 °C | 42 of 59, 7 of 20, 0 of 4, 1 of 3 |
-| b2-A | 30.8 / 36.0 / 37.9 °C | 42.6 °C | 43 of 59, 7 of 20, 0 of 3, 0 of 3 |
-| b3-A | 31.4 / 36.8 / 39.6 °C | 43.8 °C | 45 of 59, 11 of 20, 0 of 4, 3 of 3 |
-| b4r1-A | 30.9 / 36.6 / 38.7 °C | 42.9 °C | 43 of 59, 9 of 20, 0 of 4, 1 of 3 |
-| b1r1-B | 30.8 / 35.6 / 37.4 °C | 42.2 °C | 23 of 40, 5 of 19, 0 of 4, 0 of 3 |
-| b2-B | 30.7 / 35.7 / 38.1 °C | 42.1 °C | 24 of 40, 6 of 20, 0 of 4, 0 of 2 |
-| b3-B | 32.2 / 36.6 / 38.8 °C | 43.1 °C | 31 of 40, 13 of 20, 0 of 4, 1 of 2 |
-| b4r1-B | 30.5 / 35.1 / 37.6 °C | 42.1 °C | 22 of 40, 5 of 20, 0 of 4, 0 of 2 |
+| Run | Skin at index / queries / edits start | Highest skin | Readings at status 1: index, pause, queries, edits | Power: `charge_status`; level, first to last reading |
+|---|---|---|---|---|
+| b1r1-A | 30.8 / 36.1 / 38.2 °C | 42.7 °C | 42 of 59, 7 of 20, 0 of 4, 1 of 3 | 4; 99 to 98% |
+| b2-A | 30.8 / 36.0 / 37.9 °C | 42.6 °C | 43 of 59, 7 of 20, 0 of 3, 0 of 3 | 4; 93 to 92% |
+| b3-A | 31.4 / 36.8 / 39.6 °C | 43.8 °C | 45 of 59, 11 of 20, 0 of 4, 3 of 3 | 4; 83 to 82% |
+| b4r1-A | 30.9 / 36.6 / 38.7 °C | 42.9 °C | 43 of 59, 9 of 20, 0 of 4, 1 of 3 | 5; 100% |
+| b1r1-B | 30.8 / 35.6 / 37.4 °C | 42.2 °C | 23 of 40, 5 of 19, 0 of 4, 0 of 3 | 4; 97 to 96% |
+| b2-B | 30.7 / 35.7 / 38.1 °C | 42.1 °C | 24 of 40, 6 of 20, 0 of 4, 0 of 2 | 4; 95 to 94% |
+| b3-B | 32.2 / 36.6 / 38.8 °C | 43.1 °C | 31 of 40, 13 of 20, 0 of 4, 1 of 2 | 4, with 2 in two readings of the pause; 82 to 81% |
+| b4r1-B | 30.5 / 35.1 / 37.6 °C | 42.1 °C | 22 of 40, 5 of 20, 0 of 4, 0 of 2 | 5; 100% |
 
 - Thermal status was 0 at the start of the index, queries and edits phases of every run, and never above 1. Status 1 is Android's "light" level. Reworded after the cloud session's review: the first version called it the phone's first throttling level, from 40.0 °C skin. In the eight runs the status rose to 1 when skin reached 40.0 °C (13 changes, at 40.0 to 40.7 °C) and returned to 0 only at about 38.0 °C (8 changes, at 37.6 to 38.1 °C; counts for four blocks), so a reading at status 1 can be as cool as 38.2 °C. Added after Codex's third review: these are readings 15 s apart, so they show the two levels apart but not the exact switching points. The start-of-phase readings are the last reading before the phase mark, which is rounded to 0.1 s; at `b2-A`'s edits start the next reading (38.4 °C, status 0) came 1 ms after the mark, so that row's 37.9 °C is 15 s old.
 - Most of each index phase ran at thermal status 1: about 71 to 76% of the readings for A and about 55 to 78% for B. Reworded after the cloud session's review; the first version said "throttled". The runs record the status, not whether the processor was slowed. What they measure of slowing is the fall in the indexing rate from the first to the last fifth of the notes: 7 to 13% in A, 0 to 9% in B (under "Indexing" above).
@@ -350,5 +360,5 @@ Added after the cloud session's review, on what the two sessions are:
 - Four runs per configuration give no useful interval.
 - Not shown: anything about the Pixel 8-class targets (no Pixel 8 run, by the owner's decision of December 1); whole-app memory; display-off or background behaviour; energy; the retained candidates C, D and E (not asked for).
 - Points of this campaign that the cloud session had not seen before the runs: the choice of phone and the three plan points listed under "State"; the driver fault and its fix; the watcher that chose when session 2 was tried; the session-2 conditions described above. It reviewed them on December 2 and accepts them as recorded (`cloud-review-2026-12-02.md`, section 1).
-- Block 4 (`b4r1`, added on December 3) changed no statement in this list. It ran on a full battery on external power, which the first three blocks did not, and the cloud session has not reviewed it.
+- Block 4 (`b4r1`, added on December 3) changed no statement in this list. It ran on a full battery on external power, which the first three blocks did not. The cloud session reviewed it on December 6 and it stays pooled.
 - Not in this section: the cloud session's finding that part of every edit is store work that grows with the number of notes (its review, section 4). It rests on Phase B's embedding-only figures, a reading of `kvid-core` and a JVM check, none of which the local session has repeated.

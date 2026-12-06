@@ -5,6 +5,8 @@
 # repeated whole under a new tag (b1, b1r1, b1r2). At most BLOCKS_PER_SESSION valid blocks per call.
 # Exit: 0 queue done, 1 instrumentation failed, 2 phone left, 3 gate timer ran out, 6 checker failed (1 and 6 are
 # harness faults: nothing further is run), 9 this session's blocks are done and others remain.
+# A run whose foreground is not known (run5.sh exit 10) excludes its block under that name, not as "another app
+# in front"; the block is repeated like any other excluded block.
 set -u
 P=$(dirname "$0"); OUT=${OUT:?}; SERIAL=${SERIAL:?}; SKIN_MAX=${SKIN_MAX:?}; CHECKER=${CHECKER:?}; export OUT SERIAL CHECKER
 B=$1; C=$2; GATE_S=${GATE_S:-7200}; PER=${BLOCKS_PER_SESSION:-2}; MAXA=${MAX_ATTEMPTS:-3}
@@ -46,6 +48,7 @@ while read -r block order <&3; do
         4) echo "$block $tag display not awake during $c" >> "$OUT/blocks-excluded"; ok=0; break;;
         5) echo "$block $tag another app in front during $c" >> "$OUT/blocks-excluded"; ok=0; break;;
         7) echo "$block $tag settings of $c differ from the queue's" >> "$OUT/blocks-excluded"; ok=0; break;;
+        10) echo "$block $tag foreground unknown during $c" >> "$OUT/blocks-excluded"; ok=0; break;;
         *) echo "HARNESS FAULT rc=$rc at $tag-$c: stopping"; exit $rc;;
       esac
     done
