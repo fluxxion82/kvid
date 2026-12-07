@@ -951,4 +951,4 @@ Full text: [cloud-review-2026-12-02.md](../measurements/2026-11-12-answer5/cloud
   - adopting 256 tokens before the notes evaluation would be the owner changing the adoption gate, not something the evidence authorizes;
   - one Phase B statement does depend on a during-run exclusion (the Pixel 8's optimized-graph `m3` pairs).
 - **The foreground check** needs Codex's fixes before any further campaign.
-- **Store work in the edit path:** a plan for a targeted save is [targeted-vector-save.md](targeted-vector-save.md). It waits for Codex's review and the owner's go-ahead.
+- **Store work in the edit path:** a plan for a targeted save is [targeted-vector-save.md](targeted-vector-save.md). Codex reviewed it on December 6 (no P1), and the plan was revised on December 7 to take up every finding. It waits for the owner's go-ahead for its first step, a measurement inside the real call.
