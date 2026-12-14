@@ -51,6 +51,12 @@ Three pairs at 5,000 notes, `edit_save` p50 / p95 in ms:
 
 The runs with marks are faster in two pairs and slower in one, by at most 1.6 ms at p50. No overhead shows above the run-to-run variation of this machine.
 
+## CI on `49d34fc`
+
+- **Green:** the JVM job and both Android emulator jobs (run 49191566690).
+- **iOS: failed twice before compiling anything, for a reason outside the change.** The job could not download the pinned ONNX Runtime archive for iOS: the download host served a certificate that does not match its name, and the job's cached copy had expired. One re-run failed at the same step.
+- **So the iOS build of this commit is not verified by CI.** Until the host recovers, the local session's Mac can verify it with the local check's iOS part, if it still holds the archive.
+
 ## Still to do in step 1
 
 - **One phone smoke run with marks** (local session): the APK built at `49d34fc`, the usual smoke setting with `marks=on` added, and one more run without it. Not a timed campaign.
