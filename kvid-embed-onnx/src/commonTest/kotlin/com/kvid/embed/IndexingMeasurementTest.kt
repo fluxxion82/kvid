@@ -9,6 +9,7 @@ import com.kvid.store.KvidMeasurementApi
 import com.kvid.store.MatchMode
 import com.kvid.store.VectorIndexMarks
 import com.kvid.store.VectorIndexReport
+import com.kvid.store.VectorSaveReport
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
@@ -59,6 +60,11 @@ import kotlin.time.TimeSource
  *   the write, of embedding and saving the vector (`edit_save_`), and of both together (`edit_total_`),
  *   overall and by token length. The texts are `mixed`-length notes from a separate seed; 5 warm-up edits
  *   are not counted;
+ * - `editpath=scan|targeted` (default `scan`; planning: docs/plans/targeted-vector-save.md, step 3): how an
+ *   edit's vector is saved. `scan` is `indexVectors` with `maxDocuments = 1`, as every line before this
+ *   setting existed. `targeted` takes the version id the write made (for a new note inside the write
+ *   transaction, which the write's timer includes) and calls `indexVersions`. The line prints the path
+ *   that ran as `editpath=`;
  * - `marks=on` (default off; planning: docs/plans/targeted-vector-save.md, step 1): the edits run with
  *   [Kvid.vectorIndexMarks] set, and the line adds `edit_marks=on` and p50 and p95, to two decimals, of each
  *   part of the `indexVectors` call (`edit_part_spec_`, `_lookup_`, `_embed_`, `_write_`, `_status_`), of
@@ -114,6 +120,7 @@ class IndexingMeasurementTest {
         val queries = settings["queries"]?.toInt() ?: 0
         val pause = settings["pause"]?.toInt() ?: 0
         val editMarks = flag("marks", false)
+        val editPath = settings["editpath"] ?: "scan"
         val notes = when (val corpus = settings["corpus"] ?: "mixed") {
             "m3" -> SyntheticNotes().take(total).toList()
             "mixed" -> mixedLengthNotes(total)
@@ -184,7 +191,7 @@ class IndexingMeasurementTest {
                             if (edits > 0) {
                                 sampler.phase = Phase.EDITS
                                 marks["edits"] = now()
-                                editPhase = measureEdits(store, opened, ids, tokenizer, model, outer, edits, editMarks)
+                                editPhase = measureEdits(store, opened, ids, tokenizer, model, outer, edits, editMarks, editPath == "targeted")
                                 sampler.reading()
                             }
                         } finally {
@@ -256,7 +263,8 @@ private suspend fun measureEdits(
     model: BertEmbeddingModel,
     outer: Int,
     count: Int,
-    marks: Boolean
+    marks: Boolean,
+    targeted: Boolean
 ): PhaseResult {
     val texts = mixedLengthNotes(count + EDIT_WARMUP, seed = 20261111)
     val random = Random(20261111)
@@ -270,21 +278,41 @@ private suspend fun measureEdits(
     if (marks) store.vectorIndexMarks = VectorIndexMarks { part, n -> nanos[part] = (nanos[part] ?: 0L) + n }
     try {
         texts.forEachIndexed { i, text ->
-            val writeMs = timedMs { if (i % 2 == 0) store.put(text) else store.update(ids[random.nextInt(ids.size)], text) }
-            var report: VectorIndexReport? = null
+            // The targeted path needs the version the write made: update returns it, and a new note's is read
+            // inside the same write transaction (as the KDoc of indexVersions says), within the write's timer.
+            var version = 0L
+            val writeMs = timedMs {
+                val target = if (i % 2 == 0) null else ids[random.nextInt(ids.size)]
+                when {
+                    !targeted -> if (target == null) store.put(text) else store.update(target, text)
+                    target == null -> version = store.transaction { get(put(text))!!.version.versionId }
+                    else -> version = store.update(target, text)
+                }
+            }
             nanos.clear()
-            val saveMs = timedMs { report = store.indexVectors(embedder, batchSize = outer, maxDocuments = 1) }
-            check(report!!.embedded == 1 && report!!.pending == 0L) { "edit $i embedded ${report!!.embedded} with ${report!!.pending} pending" }
+            val saveMs = if (targeted) {
+                var report: VectorSaveReport? = null
+                timedMs { report = store.indexVersions(embedder, listOf(version)) }.also {
+                    check(report == VectorSaveReport(embedded = 1, skipped = 0)) { "edit $i: $report" }
+                }
+            } else {
+                var report: VectorIndexReport? = null
+                timedMs { report = store.indexVectors(embedder, batchSize = outer, maxDocuments = 1) }.also {
+                    check(report!!.embedded == 1 && report!!.pending == 0L) { "edit $i embedded ${report!!.embedded} with ${report!!.pending} pending" }
+                }
+            }
             if (i >= EDIT_WARMUP) {
                 writes += writeMs
                 saves += saveMs
                 tokens += tokenizer.encode(text, model.maxInputTokens).ids.size
                 kinds += if (i % 2 == 0) "put" else "update"
                 if (marks) {
-                    check(nanos.keys == MARKED_PARTS) { "edit $i marked ${nanos.keys}, expected $MARKED_PARTS" }
+                    // The targeted call has no status count; its part is recorded as zero.
+                    val expected = if (targeted) MARKED_PARTS - "status" else MARKED_PARTS
+                    check(nanos.keys == expected) { "edit $i marked ${nanos.keys}, expected $expected" }
                     var marked = 0.0
                     for (part in MARKED_PARTS) {
-                        val ms = nanos.getValue(part) / 1e6
+                        val ms = (nanos[part] ?: 0L) / 1e6
                         parts.getValue(part) += ms
                         marked += ms
                     }
@@ -295,8 +323,10 @@ private suspend fun measureEdits(
     } finally {
         if (marks) store.vectorIndexMarks = null
     }
+    // Outside the measured loop: the targeted path makes no per-edit count, so completeness is checked once here.
+    check(store.vectorStatus().pending == 0L) { "the edits left ${store.vectorStatus().pending} documents without a vector" }
     val totals = writes.indices.map { writes[it] + saves[it] }
-    var fields = "edits=$count ${percentiles(writes, "edit_write_")} ${latencySummary(saves, tokens, "edit_save_")} " +
+    var fields = "edits=$count editpath=${if (targeted) "targeted" else "scan"} ${percentiles(writes, "edit_write_")} ${latencySummary(saves, tokens, "edit_save_")} " +
         latencySummary(totals, tokens, "edit_total_")
     val series = mutableListOf(
         "edit_total_ms" to totals.formatted(), "edit_save_ms" to saves.formatted(), "edit_write_ms" to writes.formatted(),
@@ -364,5 +394,5 @@ private const val QUERY_WARMUP = 5
 
 /** The settings IndexingMeasurementTest accepts. */
 internal val INDEX_SETTINGS = setOf(
-    "corpus", "notes", "model", "maxTokens", "batch", "threads", "ep", "sort", "arena", "pattern", "outer", "chunk", "edits", "queries", "pause", "marks"
+    "corpus", "notes", "model", "maxTokens", "batch", "threads", "ep", "sort", "arena", "pattern", "outer", "chunk", "edits", "queries", "pause", "marks", "editpath"
 )

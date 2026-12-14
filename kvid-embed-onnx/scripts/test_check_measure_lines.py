@@ -243,6 +243,28 @@ class CheckerTest(unittest.TestCase):
         line = index_line(config="corpus=mixed+notes=8+model=bge-fp32+edits=4+queries=4+pause=1+marks=off")
         self.assertPasses([line] + samples_lines())
 
+    def test_editpath_must_match_the_config(self):
+        scan = index_line(edits="editpath=scan " + EDIT_FIELDS)
+        self.assertPasses([scan] + samples_lines())  # the default, printed
+        targeted_config = "corpus=mixed+notes=8+model=bge-fp32+edits=4+queries=4+pause=1+editpath=targeted"
+        self.assertPasses([index_line(config=targeted_config, edits="editpath=targeted " + EDIT_FIELDS)] + samples_lines())
+        self.assertFails([index_line(config=targeted_config, edits="editpath=scan " + EDIT_FIELDS)] + samples_lines(),
+                         "editpath=scan but config sets targeted")
+        self.assertFails([index_line(edits="editpath=targeted " + EDIT_FIELDS)] + samples_lines(),
+                         "editpath=targeted but config leaves the default, scan")
+        self.assertFails([index_line(config=targeted_config)] + samples_lines(), "editpath missing on a line whose config sets editpath=targeted")
+        self.assertFails([index_line(edits="editpath=fast " + EDIT_FIELDS)] + samples_lines(), "editpath=fast is not scan or targeted")
+        bad = "corpus=mixed+notes=8+model=bge-fp32+edits=4+queries=4+pause=1+editpath=fast"
+        self.assertFails([index_line(config=bad, edits="editpath=scan " + EDIT_FIELDS)] + samples_lines(), "config: editpath=fast is not scan or targeted")
+
+    def test_a_line_without_editpath_is_a_scan_line(self):
+        self.assertPasses([index_line()] + samples_lines())  # as archived before the setting existed
+
+    def test_a_targeted_save_has_no_status_count(self):
+        config = MARKS_CONFIG + "+editpath=targeted"
+        line = index_line(config=config, edits="editpath=targeted " + EDIT_FIELDS + " " + MARKS_FIELDS)
+        self.assertFails([line] + samples_lines(MARKS_SERIES), "editpath=targeted but edit_part_status_ms is not zero")
+
     def test_malformed_samples_lines_fail_without_a_crash(self):
         lines = samples_lines() + [f"[kvid-index-samples] open_epoch_ms={EPOCH} series=edit_kind values=put"]
         self.assertFails([index_line()] + lines, "malformed samples line")

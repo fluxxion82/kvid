@@ -217,7 +217,7 @@ internal fun latencySummary(callMs: List<Double>, tokens: List<Int>, prefix: Str
 private val FLAGS = setOf("sort", "arena", "pattern", "latency", "marks")
 private val COUNTS = setOf("notes", "batch", "maxTokens", "threads", "outer", "chunk")
 private val NON_NEGATIVE = setOf("warmup", "edits", "queries", "pause")
-private val CHOICES = mapOf("corpus" to setOf("m3", "mixed"), "ep" to setOf("cpu", "xnnpack"))
+private val CHOICES = mapOf("corpus" to setOf("m3", "mixed"), "ep" to setOf("cpu", "xnnpack"), "editpath" to setOf("scan", "targeted"))
 
 /** The settings OnnxEmbedderTuningTest accepts. */
 internal val TUNING_SETTINGS = setOf("corpus", "notes", "model", "maxTokens", "batch", "threads", "ep", "sort", "arena", "pattern", "warmup", "latency")

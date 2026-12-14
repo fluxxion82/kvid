@@ -34,6 +34,9 @@ The invariants (mobile indexing study, answer-5 measurements):
     and status); for every edit the six parts add up to its edit_save_ms within rounding (0.1 ms) and the four
     store parts to its edit_store_ms (0.03 ms); the p50 and p95 of each part and of edit_store_ equal the
     line's. Without marks=on the line must not carry edit_marks or those series.
+  - editpath, the call that saved each edit's vector: scan or targeted, equal to config's editpath= or scan
+    when config leaves it out; a line without the field (from before the setting) is scan, and config must
+    then not set it; with marks and editpath=targeted every edit_part_status_ms value is zero.
 The tuning line's by-length latency fields (latency=on) have no samples and are not recomputed.
 Needs only the Python standard library.
 """
@@ -153,6 +156,25 @@ def compare_percentiles2(f, prefix, numbers, problems):
             problems.append(f"{prefix}{label}_ms={printed} but the samples give {recomputed}")
 
 
+def check_editpath(f, config, series, problems):
+    """The path that saved each edit's vector. Lines from before the setting carry no field and are scan."""
+    asked = flag(config, "editpath")
+    printed = f.get("editpath")
+    if asked is not None and asked not in ("scan", "targeted"):
+        problems.append(f"config: editpath={asked} is not scan or targeted")
+    if printed is None:
+        if asked is not None:
+            problems.append(f"editpath missing on a line whose config sets editpath={asked}")
+        return
+    if printed not in ("scan", "targeted"):
+        problems.append(f"editpath={printed} is not scan or targeted")
+    elif printed != (asked or "scan"):
+        problems.append(f"editpath={printed} but config {'sets ' + asked if asked else 'leaves the default, scan'}")
+    status = series.get("edit_part_status_ms")
+    if printed == "targeted" and status is not None and any(float(v) != 0 for v in status if MS2.match(v)):
+        problems.append("editpath=targeted but edit_part_status_ms is not zero: the targeted save has no status count")
+
+
 def check_marks(f, config, series, problems):
     if flag(config, "marks") not in (None, "on", "off"):
         problems.append(f"config: marks={flag(config, 'marks')} is not on or off")
@@ -243,6 +265,7 @@ def check_samples(f, config, samples, problems):
                             f"{kinds.count('put')} put, {kinds.count('update')} update)")
 
     check_marks(f, config, series, problems)
+    check_editpath(f, config, series, problems)
 
     tokens = series.get("edit_tokens")
     if tokens is not None:

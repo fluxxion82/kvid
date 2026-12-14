@@ -332,7 +332,8 @@ class Kvid private constructor(
      * Study branch only (planning: docs/plans/targeted-vector-save.md, step 1); never merged to main. When
      * set, [indexVectors] reports how long each of its parts took: `spec` (the recorded spec's read),
      * `lookup` (finding the pending versions), `embed` (the embedder's call), `write` (the vector write
-     * transaction) and `status` (the final count). Each span includes waiting for the store gate. Set and
+     * transaction) and `status` (the final count). [indexVersions] reports the same parts except `status`,
+     * which it does not have. Each span includes waiting for the store gate. Set and
      * cleared by the coroutine that calls [indexVectors]; null (the default) adds one null check per part.
      */
     @KvidMeasurementApi
@@ -373,21 +374,24 @@ class Kvid private constructor(
      * begun completes, so a caller cancelled at that moment may not receive the report for vectors that
      * are stored. Two calls given the same version may both run the model; only one stores its vector.
      */
+    @OptIn(KvidMeasurementApi::class)
     suspend fun indexVersions(embedder: Embedder, versionIds: List<VersionId>): VectorSaveReport {
         rejectInsideTransaction("indexVersions")
         if (readOnly) throw KvidException.ReadOnly("store opened read-only: $path")
         val spec = embedder.spec
-        Ops.requireSpec(read { Ops.embeddingSpec(conn) }, spec)
+        val marks = vectorIndexMarks  // study branch only: the same parts as indexVectors, without `status`
+        Ops.requireSpec(marked(marks, "spec") { read { Ops.embeddingSpec(conn) } }, spec)
         val distinct = versionIds.distinct()
         var embedded = 0
         for (ids in distinct.chunked(MAX_EMBED_BATCH)) {
-            val batch = read { Ops.targetedInputs(conn, ids) }
+            val batch = marked(marks, "lookup") { read { Ops.targetedInputs(conn, ids) } }
             if (batch.isEmpty()) continue
-            val vectors = embedder.embed(batch.map { it.second })
+            val inputs = batch.map { it.second }
+            val vectors = marked(marks, "embed") { embedder.embed(inputs) }
             if (vectors.size != batch.size) throw KvidException.InvalidVector("the embedder returned ${vectors.size} vectors for ${batch.size} texts")
             val prepared = batch.mapIndexed { i, (versionId, _) -> versionId to VectorCodec.prepare(spec, vectors[i], "the vector for version $versionId") }
             currentCoroutineContext().ensureActive()
-            embedded += targetedVectorWrite(spec, prepared)
+            embedded += marked(marks, "write") { targetedVectorWrite(spec, prepared) }
         }
         return VectorSaveReport(embedded, distinct.size - embedded)
     }
