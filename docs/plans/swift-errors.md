@@ -1,68 +1,176 @@
 # Plan: make kvid's errors reach Swift's `catch`
 
-_Written December 14 by the cloud session, for the owner and for review by Codex before any code is written. It follows the [Swift error check](../measurements/2026-12-14-swift-error-check/README.md) by the local session. No default changes._
+_Written December 14 by the cloud session, for the owner. It follows the [Swift error check](../measurements/2026-12-14-swift-error-check/README.md) by the local session._
+
+_Revised December 14 after [Codex's review](swift-errors-codex-review-2026-12-14.md) (two P1, four P2, one P3) and the local session's compiler probe (the last section of the check's record). All seven findings and Codex's three answers to the open points are taken up. The first version called this a small fix. It is not: it is a decision about the library's Swift contract, and it is planned in two stages. No code is written yet._
 
 ## The problem
 
 - **Every suspend function of the library looks throwing in Swift and is not.** Swift sees `async throws`, but the generated header says only cancellation is converted to an error and every other Kotlin exception is fatal.
-- **Confirmed on the simulator.** Three calls inside `do`/`catch` ended the process instead of reaching `catch`:
-  - opening the embedder with a missing model file;
-  - updating an unknown note through KvidEmbed;
+- **Confirmed on the simulator** (frameworks built at `49d34fc`): three calls inside `do`/`catch` ended the process with signal 6 instead of reaching `catch`:
+  - opening the embedder with a missing model file (`IllegalArgumentException`);
+  - updating an unknown note through KvidEmbed (`KvidException.NotFound`);
   - the same through KvidCore.
-- **The cause** is that no function in the main sources declares what it throws (`@Throws`). There are 89 exported suspend functions in KvidCore and 91 in KvidEmbed.
-- **Who is affected:** any Swift app that calls the frameworks directly. The sample app is not, because it handles errors in its shared Kotlin code.
-- **Not suspend functions are affected too.** Kotlin exports them without `throws`, so an exception from one of them is also fatal. None was called to fail in the check.
+- **The cause:** the main sources hold no `@Throws` annotations. The headers export 89 suspend declarations in KvidCore and 91 in KvidEmbed, counting interface and generated entries, and each admits cancellation only.
+- **Plain members have no error channel at all.** A plain function, a constructor, a generated copy or a property that throws is fatal in Swift, and its header entry carries no note saying so. Examples that validate their arguments: `Float32Blob.decode`, `Limits.init` and its `doCopy`, `BertTokenizer.encode`, `OnnxOptions.init`. None was called to fail in the check.
+- **Who is affected:** any Swift app that calls the frameworks directly. The sample app's only Swift code starts the shared Kotlin UI, and Kotlin handles the store's errors there.
 
-## Design
+## What the compiler does (from the probe, Kotlin/Native 2.5.0-Beta1)
 
-### Declare the errors
+| Declaration | Without `@Throws` | With `@Throws(Exception::class)` |
+|---|---|---|
+| suspend function | completion handler; cancellation only | the same signature; converts `Exception`. The header note still says other exceptions are fatal, which is true of Kotlin `Error`s |
+| plain function | no error channel, no note | gains `error:(NSError **)`: **the selector changes and Swift needs `try`** |
+| constructor | no error channel | becomes failable with `error:` |
+| generated `doCopy` | no error channel | **cannot be annotated** |
+| property | no error channel | **cannot be annotated** for this target |
 
-- **Every exported function that can fail declares `@Throws(Exception::class)`.** That covers suspend functions and plain ones, in `kvid-core`, `kvid-embed-onnx` and the framework module.
-  - `Exception` includes cancellation, every `KvidException`, and the argument and state errors the embedder raises today (a missing model file is an `IllegalArgumentException`).
-  - Errors that are not exceptions (out of memory, assertion failures) stay fatal, which is right.
-  - Swift receives an `NSError` that carries the Kotlin exception, so a caller can read the `KvidException` subclass and its `code`.
-- **Why the broad class and not a list.**
-  - A list such as `KvidException` and `CancellationException` would leave the embedder's errors fatal, since it has no exception type of its own.
-  - A list also breaks silently when a function starts throwing a new type.
-  - The cost is that a programming error, such as an invalid argument, reaches `catch` instead of stopping the app. For a library that is the safer side.
-- **Kotlin callers see no change.** `@Throws` only affects the exported header.
+Swift receives an `NSError` with domain `KotlinException` and numeric code 0. The Kotlin exception is under `kotlinException`, so a caller casts it to `KvidException` and reads its string `code`.
 
-### Keep it true
+## Decisions this plan takes
 
-- **A header check in the local check and CI:** after the frameworks are built, no exported function may carry the note "Other uncaught Kotlin exceptions are fatal", apart from an explicit allowlist of functions that cannot throw.
-- **The Swift consumer check gains failing calls** that must reach `catch`, and reads the error:
-  - a missing model file;
-  - an update of an unknown note, with the `KvidException` code checked;
-  - a second open of a store that is already open for writing.
+1. **`Exception`, not a list and not `Throwable`** (open point 1, Codex agrees).
+   - It covers every `KvidException`, the argument and state errors the embedder raises, cancellation, and types that escape later, such as an I/O failure in a cleanup path.
+   - `Throwable` would also catch assertion and out-of-memory errors, which is wider than any contract the library should offer.
+2. **The guarantee is stated for a named surface, not for "everything exported".** The supported Swift surface is the library's own types. Kotlin stdlib types the headers also export (arrays, iterators, `Result`) are outside it, and the README says so.
+3. **Failures delivered as values stay values.** `Kvid.verify` returns a report, and the QR decoder returns results. Annotations do not change them.
+4. **The embedder's own exception type is deferred** (open point 3, Codex agrees). It would change documented Kotlin failure types. Until then a missing model file reaches `catch` as an argument error, and Swift cannot tell it apart by type.
 
-### Not in this plan
+## Stage 1: suspend functions
 
-- **An exception type for the embedder.** A missing model file as `IllegalArgumentException` is awkward to tell apart in Swift. Worth its own decision; this plan only makes it catchable.
-- **Swift implementations of `Embedder`** that throw into Kotlin.
-- **The sample app,** which already handles errors in Kotlin.
+This is where Swift callers already write `try await`, and where the crash was shown.
 
-## Open points for review
+- **Annotate the root declarations** with `@Throws(Exception::class)`:
+  - `Kvid`'s suspend members, including `close()` and the `use` extension;
+  - `Transaction`'s members;
+  - `Embedder.embed` and `OnnxEmbedder`'s members;
+  - the suspend members of the other exported library interfaces.
 
-1. **`Exception` or a narrower list.** The plan takes `Exception`, for the reasons above.
-2. **Whether plain functions that cannot realistically fail** (getters, `close()` on an embedder) are annotated anyway or put on the allowlist.
-3. **Whether to add the embedder's own exception type now,** since the library is unpublished and the change is cheap today.
+  Overrides inherit the root's list, and the compiler rejects a list added only on an override.
+- **No Swift signature changes.** The functions already import as `async throws`.
+- **Java callers.** The JVM backend records `throws Exception` on annotated methods, so Java source that calls a suspend function directly would need to handle it. Kotlin callers see no change. Step 0 probes whether a Native-only alias of the annotation avoids that; if it does not, the Java change is stated in the README.
+- **`OnnxEmbedder.open`** is an `expect` with separate actuals. Step 0 probes where the annotation must sit.
+- **Callbacks into Swift are part of the contract already.**
+  - A Swift `Embedder` can complete with an error today, and Kotlin receives it as a failure. Stage 1 pins that with a test; it does not design a new adapter.
+  - `transaction(block:)` takes a Kotlin suspend-function object. The outer annotation covers a failure escaping the transaction. A Swift block that hits an error from the transaction's receiver must pass it back through its own completion so Kotlin rolls back. The README shows that form.
+- **Cancellation is observed and documented, not promised.** Codex's recollection, to verify: cancelling a Swift `Task` is not wired to the Kotlin job by this bridge.
+
+## Stage 2: plain members
+
+Each member of the supported surface gets one disposition, recorded in a committed inventory with a reason:
+
+| Disposition | Meaning | Examples |
+|---|---|---|
+| **throws** | annotated; Swift gets `throws`. The selector changes | functions that fail on data from outside: `Float32Blob.decode`, `BertTokenizer.fromVocabulary` |
+| **precondition** | not annotated; an invalid argument ends the process, as a Swift precondition would. Documented | validating constructors and their generated copies: `Limits`, `EmbeddingSpec`, `BertEmbeddingModel`, `OnnxOptions` |
+| **safe** | cannot throw; a reason is recorded | stored-value getters such as `Kvid.path` |
+| **residual** | can fail and cannot be annotated; the behaviour is documented | `OnnxEmbedder.close()`, which overrides an unannotated stdlib `close` |
+
+- **Why validating constructors are preconditions.** Annotating a constructor leaves its generated copy as a second, unannotatable entry point with the same validation. Treating both as preconditions is at least consistent.
+- **Open for the owner (open point 2):** whether `throws` members should also be annotated in common code, which adds a checked exception for Java callers of plain functions, or only for Native through the alias of step 0.
+
+Stage 2 changes Swift call sites. It can follow stage 1 separately.
+
+## The check that keeps it true
+
+Codex's first P1: a scan for the header's "fatal" note would reject the fix itself and pass over plain members. The check is an inventory instead.
+
+- **What it reads:** the generated header of each framework, KvidCore and KvidEmbed, for both release slices.
+- **How it keys a member:** declaring type, kind (method, initializer, property) and full selector.
+- **What it requires:**
+  - every member of the supported surface has an entry in the committed inventory;
+  - a member marked **throws** shows an error channel in the header, and for a suspend member the note names `Exception`;
+  - an unknown member fails the check, and so does a stale entry.
+- **Proof that the gate works:** the script's own tests run it on fixture headers with one unannotated declaration added and with one required annotation removed. Both must fail.
+- **Where it runs:** in `scripts/check-local.sh`'s `ios-framework` part, and so in CI.
+
+## Behavioural tests in Swift
+
+Each negative case is its own process, built against each framework that exports the call, for the simulator. It must exit zero and print its own success marker. Unexpected success, another exception, a timeout or a signal fails it.
+
+**Stage 1:**
+
+| Case | Must reach `catch` as |
+|---|---|
+| update of an unknown note, after a successful put and update | `KvidException.NotFound`, code `KV_NOT_FOUND` |
+| second writable `open` of a store held open; then close and reopen | `KvidException.Locked`, code `KV_LOCKED` |
+| `get` after `Kvid.close` | `KvidException.Closed`, code `KV_CLOSED` |
+| embedder `open` with a missing model file, with a real open as control | the argument error. Its type has no exported Swift name, so a Kotlin-side predicate in the test fixture checks it |
+| `embed` of a non-empty batch after the embedder's `close` | the state error, checked the same way |
+| a transaction that stages a write and then fails through a receiver call | the exact error; the write is rolled back and the store still works |
+| `indexVectors` with a closed real embedder | the state error; the note stays pending |
+| `indexVectors` with a Swift `Embedder` that completes with a sentinel error | the sentinel's own domain and code; the note stays pending |
+| cancellation, both ways | recorded: a Kotlin-originated cancellation reaching Swift, and what a cancelled Swift `Task` does to a held Kotlin call |
+
+**Stage 2** adds:
+- `Float32Blob.decode` with one byte, and `BertTokenizer.encode` with a maximum length of 1;
+- for the precondition members, a test that the documented behaviour is what happens.
 
 ## Steps
 
-1. **Annotate,** on a new branch from `main`, `phase-5-swift-errors`. No behaviour changes in Kotlin, so the existing tests must pass unchanged.
-2. **Add the header check and the Swift cases** to `scripts/check-local.sh` (the `ios-framework` part) and so to CI.
-3. **Verify on a Mac.** The cloud session cannot build the frameworks. CI's iOS job does, but it cannot download the ONNX Runtime archive at present (its host serves a wrong certificate and CI's cache expired), so until that recovers the local session runs the `ios` and `ios-framework` parts.
-4. **Document:** a short "Errors in Swift" section in the README, with one `do`/`catch` example that reads a `KvidException` code.
+0. **Probes on the Mac, before any annotation** (local session; throwaway files, as in the first probe):
+   - the four placements of `@Throws` on an `expect`/`actual` suspend function, with the Native header and the JVM class file read;
+   - a Native-only alias: an optional `expect annotation` in common code with an `actual typealias` to `kotlin.Throws` on Native only. Does the header treat it as `@Throws`, and does the JVM class file stay without `throws`?
+   - which Swift spellings a conformer of `Embedder` and of the transaction block may use, and whether an error completes the round trip;
+   - what cancelling a Swift `Task` does to a suspended Kotlin call.
+1. **Baseline inventory** on the base branch: generate both headers and commit the inventory, with every suspend member marked as not yet throwing.
+2. **Stage 1:** annotate, add the Swift cases and the inventory check.
+3. **Stage 2,** after the owner's decision on it.
+4. **Verify on the Mac:**
+   ```sh
+   bash scripts/check-local.sh --only python,fixtures,portable-store,ios,ios-framework
+   bash scripts/check-local.sh --only jvm,android,sample-ios,sample-android
+   ```
+   - Read the imported Swift interface of both frameworks with `swift-synthesize-interface`.
+   - Compile the README's example as part of the Swift consumer.
+   - For Java, run `javap -v` on the rebuilt JVM and Android artifacts for `Kvid`, `Transaction`, `Embedder` and `OnnxEmbedder`'s companion, and compile a small Java caller.
+5. **Document:** an "Errors in Swift" section in the README:
+   - the supported surface;
+   - the cast to `KvidException` and its `code`;
+   - the transaction-block form;
+   - the precondition and residual members;
+   - what cancellation does;
+   - the Java signature change, if there is one.
+
+## Base and branch
+
+- **Base:** `origin/main` at `173a9a9` ("Merge reviewed iOS ONNX Runtime embedder") or later. That merge has the iOS embedder, the KvidEmbed framework module, the Swift consumer check and the `ios-framework` part. A `main` that does not contain it cannot run steps 1 and 2 (Codex's second P1; the local session's clone was behind it).
+- **Branch:** `phase-5-swift-errors` from that base.
+- **Not the study branch.** `49d34fc` also exports the study-only marks, which must not enter the inventory.
+- **The framework module** has no public function of its own to annotate.
+
+## What stays the same
+
+- Every default of `OnnxOptions`, `Limits` and the model settings.
+- Every Kotlin failure type and message.
+- The sample app's behaviour.
+
+## What changes for callers
+
+- **Swift:** stage 1 changes no signature; errors that ended the process now arrive in `catch`. Stage 2 adds `throws` to the members marked **throws**.
+- **Java:** possibly a checked `throws Exception` on the annotated methods, depending on step 0.
+- **Kotlin:** nothing.
 
 ## Who does what
 
-- **Codex:** reviews this plan, then the diff.
-- **Cloud session:** steps 1, 2 and 4.
-- **Local session:** step 3 on the Mac. It does not change code.
-- **Owner:** the go-ahead, the open points, and the merge to `main`.
+- **Local session:** step 0, the baseline inventory's header generation and step 4, all on the Mac. It does not change project code.
+- **Cloud session:** the inventory script and its tests, the annotations, the Swift cases and the README. The Swift cases can only be compiled on the Mac, so they go through the local session's check before any merge.
+- **Codex:** reviews the diff of each stage.
+- **Owner:**
+  - the go-ahead for step 0 and stage 1;
+  - the stage 2 policy (preconditions for validating constructors; common or Native-only annotation);
+  - the merges to `main`.
 
 ## Done when
 
-- The three calls of the check, and the new cases, reach `catch` on the simulator with the right error.
-- The header check passes: no exported function is left with the fatal note outside the allowlist.
-- JVM and Android tests are unchanged and green.
+**Stage 1:**
+- The inventory check passes on both frameworks and both slices, and its two negative controls fail as they should.
+- Every stage 1 Swift case passes in its own process, in each framework that exports the call.
+- The sample builds and its smoke run passes; JVM and Android tests are green and unchanged.
+- The README states the supported surface and what is still fatal.
+
+**Stage 2:** every plain member of the supported surface has a disposition, the **throws** members are tested, and the README lists the precondition and residual members.
+
+## State of CI
+
+The iOS job could not download the pinned ONNX Runtime archive on December 14: its host served a certificate that does not match its name, and the job's cache had expired. Two runs failed at that step. Whether it has recovered is not checked here. Until it has, the Mac's local check is the evidence for iOS.
