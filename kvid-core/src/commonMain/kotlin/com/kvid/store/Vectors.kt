@@ -65,6 +65,12 @@ data class VectorStatus(val spec: EmbeddingSpec?, val embedded: Long, val pendin
 /** Result of one [Kvid.indexVectors] call. */
 data class VectorIndexReport(val embedded: Int, val pending: Long)
 
+/**
+ * Result of one [Kvid.indexVersions] call: how many vectors it inserted, and how many of the distinct
+ * version ids it was given got none from it. [embedded] + [skipped] is the number of distinct ids.
+ */
+data class VectorSaveReport(val embedded: Int, val skipped: Int)
+
 /** Options for [Kvid.findSimilar]; filters behave exactly as in [ListOptions]. */
 data class SimilarOptions(
     val limit: Int = 20,
