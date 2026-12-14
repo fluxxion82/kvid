@@ -424,7 +424,7 @@ The model files and the test APK are still on both phones under `/data/local/tmp
 
 ## Added December 1, 2026: a possible fault in the "other app during the run" check
 
-Found during the answer-5 runs, see [driver-fault-2026-12-01.md](../2026-11-12-answer5/pixel4xl/driver-fault-2026-12-01.md). The driver's count of other apps resumed during a run read `dumpsys usagestats`, whose event times were one hour ahead of the phone's clock on the Pixel 4 XL on December 1. **If that was so in Phase B, the count looked at the hour before each run.** Whether it was so on November 9 to 11, on either phone, is not established. The checks of the app in front before and after each run are unaffected.
+Found during the answer-5 runs, see [driver-fault-2026-12-01.md](../2026-11-12-answer5/pixel4xl/driver-fault-2026-12-01.md). The driver's count of other apps resumed during a run read `dumpsys usagestats`, whose event times were one hour ahead of the phone's clock on the Pixel 4 XL on December 1. **If that was so in Phase B, the count looked at the hour before each run.** Whether it was so on November 9 to 11, on either phone, is not established. The checks of the app in front before and after each run are unaffected. (Added December 14: on the Pixel 8, on the same Android build, the dump was not an hour off that day; see [the comparison](../2026-11-12-answer5/pixel8-usagestats-2026-12-14.md). That does not show what it printed in November.)
 
 ### Added December 2, 2026, after the cloud session's review of the answer-5 runs
 
