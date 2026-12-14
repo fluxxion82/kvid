@@ -45,18 +45,25 @@ func requireKvid<T: KvidException>(_ error: Error, _ type: T.Type, code: String,
     return "type=\(T.self) code=\(exception.code)"
 }
 
-/// A transaction block that stages a write and then fails through the transaction's receiver. The receiver's
-/// error is not caught here, so it travels back to Kotlin, which rolls the transaction back.
-final class FailingBlock: NSObject, KotlinSuspendFunction1 {
+/// The error that the Swift code of these cases throws.
+let sentinel = NSError(domain: "KvidSwiftErrorsSentinel", code: 42, userInfo: [NSLocalizedDescriptionKey: "sentinel from Swift code"])
+
+/// A transaction block that calls the transaction's receiver. A call from Swift into a suspend function runs
+/// in a coroutine of its own, and the receiver refuses every caller but the transaction's coroutine, so the
+/// call fails with KvidException.Usage: a block written in Swift cannot read or write through the
+/// transaction yet. The error is not caught here, so it travels back to Kotlin, which rolls back.
+final class ReceiverBlock: NSObject, KotlinSuspendFunction1 {
     func invoke(p1: Any?) async throws -> Any? {
         let tx = p1 as! Transaction
-        _ = try await tx.put(text: "staged, then rolled back", options: noOptions)
-        _ = try await tx.update(id: "no-such-document", text: "fails", options: noOptions)
+        _ = try await tx.put(text: "refused, so never staged", options: noOptions)
         return nil
     }
 }
 
-let sentinel = NSError(domain: "KvidSwiftErrorsSentinel", code: 42, userInfo: [NSLocalizedDescriptionKey: "sentinel from a Swift embedder"])
+/// A transaction block that fails with an error of its own, without touching the receiver.
+final class ThrowingBlock: NSObject, KotlinSuspendFunction1 {
+    func invoke(p1: Any?) async throws -> Any? { throw sentinel }
+}
 
 /// An Embedder written in Swift that fails with an error of its own.
 final class SentinelEmbedder: NSObject, Embedder {
@@ -110,19 +117,35 @@ do {
             passed(name, requireKvid(error, KvidException.Closed.self, code: "KV_CLOSED", in: name))
         }
 
-    case "transaction-rollback":
+    case "transaction-receiver":
         let store = try await Kvid.companion.create(path: storePath, options: storeOptions)
         _ = try await store.put(text: "committed before", options: noOptions)
         do {
-            _ = try await store.transaction(block: FailingBlock())
-            fail("case=\(name): the failing transaction returned")
+            _ = try await store.transaction(block: ReceiverBlock())
+            fail("case=\(name): the transaction returned although its block called the receiver from Swift")
         } catch {
-            let detail = requireKvid(error, KvidException.NotFound.self, code: "KV_NOT_FOUND", in: name)
+            let detail = requireKvid(error, KvidException.Usage.self, code: "KV_USAGE", in: name)
             let count = try await store.list(options: firstPage).items.count
-            guard count == 1 else { fail("case=\(name): \(count) documents after the rollback, expected 1") }
+            guard count == 1 else { fail("case=\(name): \(count) documents after the failed transaction, expected 1") }
             _ = try await store.put(text: "committed after", options: noOptions)  // the store still works
             try await store.close()
-            passed(name, detail + " documents_after_rollback=1")
+            passed(name, detail + " documents_after=1")
+        }
+
+    case "transaction-swift-error":
+        let store = try await Kvid.companion.create(path: storePath, options: storeOptions)
+        _ = try await store.put(text: "committed before", options: noOptions)
+        do {
+            _ = try await store.transaction(block: ThrowingBlock())
+            fail("case=\(name): the transaction returned although its block failed")
+        } catch {
+            let ns = error as NSError
+            guard ns.domain == sentinel.domain, ns.code == sentinel.code else { fail("case=\(name): not the block's own error: \(describe(error))") }
+            let count = try await store.list(options: firstPage).items.count
+            guard count == 1 else { fail("case=\(name): \(count) documents after the failed transaction, expected 1") }
+            _ = try await store.put(text: "committed after", options: noOptions)  // the store still works
+            try await store.close()
+            passed(name, "domain=\(ns.domain) code=\(ns.code) documents_after=1")
         }
 
     case "swift-embedder-error":

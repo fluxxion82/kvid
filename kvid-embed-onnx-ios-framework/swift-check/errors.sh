@@ -14,6 +14,7 @@
 #     names a device, else a booted iPhone, else the newest available iPhone, booted here and shut down
 #     afterwards), each with a time limit. A case passes only if it exits 0 and its last line is
 #     "[kvid-swift-errors] PASSED case=<name> ...". A signal, a timeout or another exit status fails it.
+#     Every case runs, also after one has failed; the script then fails naming each failed case.
 # Prints [kvid-swift-errors] lines; the last one is "[kvid-swift-errors] ALL PASSED <framework> ...".
 set -euo pipefail
 
@@ -25,7 +26,7 @@ MINOS=15.1
 CASE_SECONDS=120
 fail() { echo "[kvid-swift-errors] FAILED: $*"; exit 1; }
 
-CASES="not-found locked closed transaction-rollback swift-embedder-error"
+CASES="not-found locked closed transaction-receiver transaction-swift-error swift-embedder-error"
 case "$NAME" in
   KvidCore) ;;
   KvidEmbed)
@@ -62,7 +63,9 @@ fi
 trap '[ -z "$booted_here" ] || xcrun simctl shutdown "$booted_here" > /dev/null 2>&1 || true' EXIT
 echo "[kvid-swift-errors] simulator $device"
 
+# Every case runs, also after one has failed, so that one run shows every failure.
 passed=0
+failed=""
 for name in $CASES; do
   log="$OUT/$name.log"
   args=("$name" "$OUT/work")
@@ -73,8 +76,15 @@ for name in $CASES; do
   wait "$pid" || status=$?
   kill "$watchdog" 2> /dev/null || true; wait "$watchdog" 2> /dev/null || true
   cat "$log"
-  [ "$status" -eq 0 ] || fail "case $name of $NAME ended with status $status (a signal or a timeout shows as a status above 128)"
-  tail -1 "$log" | grep -q "^\[kvid-swift-errors\] PASSED case=$name framework=$NAME " || fail "case $name of $NAME exited 0 without its PASSED line"
-  passed=$((passed + 1))
+  if [ "$status" -ne 0 ]; then
+    echo "[kvid-swift-errors] FAILED: case $name of $NAME ended with status $status (a signal or a timeout shows as a status above 128)"
+    failed="$failed $name"
+  elif ! tail -1 "$log" | grep -q "^\[kvid-swift-errors\] PASSED case=$name framework=$NAME "; then
+    echo "[kvid-swift-errors] FAILED: case $name of $NAME exited 0 without its PASSED line"
+    failed="$failed $name"
+  else
+    passed=$((passed + 1))
+  fi
 done
+[ -z "$failed" ] || fail "$NAME: $passed cases passed, failed:$failed"
 echo "[kvid-swift-errors] ALL PASSED $NAME: $passed cases, each in its own process"
