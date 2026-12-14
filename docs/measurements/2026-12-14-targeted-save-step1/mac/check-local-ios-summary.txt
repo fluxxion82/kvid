@@ -1,0 +1,12 @@
+scripts/check-local.sh --only python,fixtures,portable-store,ios at 49d34fc on the local session's Mac (Apple silicon, Xcode 27.1).
+First line, the runtime line and the summary of its output; the full output is not kept.
+
+check-local: 49d34fc on Darwin arm64, started 2026-12-13 19:03:45
+onnxruntime: verified pod-archive-onnxruntime-c-1.30.0.zip and 8 files in kvid-embed-onnx/build/onnxruntime/ios
+
+==== check-local summary ====
+python          RAN        10s  build/check-local/python.log
+fixtures        RAN         3s  build/check-local/fixtures.log
+portable-store  RAN        34s  build/check-local/portable-store.log
+ios             RAN       946s  build/check-local/ios.log
+RESULT: PASSED (--only python,fixtures,portable-store,ios, other parts were not run)

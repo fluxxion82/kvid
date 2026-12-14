@@ -1,6 +1,6 @@
 # Targeted vector save, step 1: the split inside `indexVectors` (December 14, 2026)
 
-Step 1 of [docs/plans/targeted-vector-save.md](../../plans/targeted-vector-save.md), by the cloud session. Code: `phase-5-mobile-indexing` at `49d34fc`, which adds opt-in marks inside the real `indexVectors` call and `marks=on` to the edits measurement. The marks are study tooling and stay on that branch. **JVM only so far; the phone smoke run is the local session's and is not done.** No default changed.
+Step 1 of [docs/plans/targeted-vector-save.md](../../plans/targeted-vector-save.md), by the cloud session. Code: `phase-5-mobile-indexing` at `49d34fc`, which adds opt-in marks inside the real `indexVectors` call and `marks=on` to the edits measurement. The marks are study tooling and stay on that branch. **The JVM runs are below; the phone smoke runs, made by the local session on December 14 UTC, are in [pixel4xl/README.md](pixel4xl/README.md).** No default changed.
 
 ## What was run
 
@@ -56,8 +56,9 @@ The runs with marks are faster in two pairs and slower in one, by at most 1.6 ms
 - **Green:** the JVM job and both Android emulator jobs (run 49191566690).
 - **iOS: failed twice before compiling anything, for a reason outside the change.** The job could not download the pinned ONNX Runtime archive for iOS: the download host served a certificate that does not match its name, and the job's cached copy had expired. One re-run failed at the same step.
 - **So the iOS build of this commit is not verified by CI.** Until the host recovers, the local session's Mac can verify it with the local check's iOS part, if it still holds the archive.
+- **Verified on the Mac (local session, December 13 local time):** `scripts/check-local.sh --only python,fixtures,portable-store,ios` at `49d34fc` PASSED, with the archive from the Mac's cache; its sha256 equals the pin (`mac/check-local-ios-summary.txt`, details in `pixel4xl/README.md`).
 
 ## Still to do in step 1
 
-- **One phone smoke run with marks** (local session): the APK built at `49d34fc`, the usual smoke setting with `marks=on` added, and one more run without it. Not a timed campaign.
+- **Done: one phone smoke run with marks and one without** (local session, [pixel4xl/README.md](pixel4xl/README.md)). Both valid, checker OK. At 5,000 notes on the Pixel 4 XL, `lookup` + `status` take 19.5 / 35.0 ms per edit (p50 / p95) of an `edit_save` of 138.1 / 383.2 ms. Not a timed campaign.
 - **The owner's decision after step 1** then follows, as the plan says: whether the phone comparison of step 4 is worth its phone time.
