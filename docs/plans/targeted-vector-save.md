@@ -187,3 +187,21 @@ With fake embedders like those in `VectorSearchTest`, one of them recording ever
 - The JVM criterion of step 4 holds.
 - If the phone comparison is run: its predeclared reading is reported with every block shown.
 - The bulk call's behaviour and every default are unchanged.
+
+## Step 1 on the JVM (December 14, cloud session)
+
+The owner gave the go-ahead for step 1 on December 14. Records and tables: [docs/measurements/2026-12-14-targeted-save-step1](../measurements/2026-12-14-targeted-save-step1/README.md). Code: `phase-5-mobile-indexing` at `49d34fc`. The phone smoke run is still to do.
+
+- **The marks are in the real call**, behind an opt-in annotation, on the study branch only. A fifth mark covers the read of the recorded spec, so the store's parts are spec, lookup, write and status.
+- **The split on the JVM**, `bge-small` at 64 tokens, p50 per edit:
+
+  | Notes | `edit_save` | Embedding | Lookup | Status count | Vector write |
+  |---|---|---|---|---|---|
+  | 500 | 13.9 ms | 11.8 ms | 0.4 ms | 0.2 ms | 1.2 ms |
+  | 5,000 | 15.2 ms | 9.4 ms | 2.5 ms | 1.9 ms | 1.0 ms |
+  | 20,000 | 34.4 ms | 10.8 ms | 12.2 ms | 9.9 ms | 1.2 ms |
+
+- **Only the lookup and the status count grow with the store.** Together they are 4.3 ms per edit at 5,000 notes and 22.0 ms at 20,000 on this machine. At 20,000 notes the store's parts take longer than the embedding.
+- **The residual** is at most 0.04 ms at p50, so the marks account for the call.
+- **Overhead of the marks:** none above the run-to-run variation in three pairs at 5,000 notes.
+- **Checker:** with `marks=on` it requires the part series, checks that they add up to each edit's save time, and recomputes their percentiles. Lines without marks are checked as before.
