@@ -174,3 +174,23 @@ Each negative case is its own process, built against each framework that exports
 ## State of CI
 
 The iOS job could not download the pinned ONNX Runtime archive on December 14: its host served a certificate that does not match its name, and the job's cache had expired. Two runs failed at that step. Whether it has recovered is not checked here. Until it has, the Mac's local check is the evidence for iOS.
+
+## Stage 1 as implemented (December 14, cloud session)
+
+The owner gave the go-ahead for step 0 and stage 1 on December 14. Step 0 is the local session's ([record](../measurements/2026-12-14-swift-errors-step0/README.md)). Stage 1 is on `phase-5-swift-errors` at `6e4973d`, from `main` at `173a9a9`. **It is not verified on a Mac yet:** the Swift cases and the header check need the frameworks.
+
+- **Decisions taken from step 0:**
+  - **`kotlin.Throws` directly in common code** for `kvid-core`. The Native-only alias only builds with a suppression the compiler calls unsupported. So Java sees `throws java.lang.Exception` on the annotated suspend methods, as this plan said it would if the alias failed. The README states it.
+  - **`OnnxEmbedder.open` is annotated on its iOS actual only**, which step 0 showed is what decides, with no change for Java.
+- **Annotated:** 62 public suspend functions, none of them an override: 37 in `Kvid.kt` (`Kvid`, its companion, `Transaction` and the `use` extension), `Embedder.embed`, 23 in the other exported interfaces and classes of `kvid-core`, and the iOS `open`.
+- **The inventory:** `swift-api/KvidCore.tsv` (620 members, 88 of them suspend) and `swift-api/KvidEmbed.tsv` (677 and 90), generated from the headers the local session built at `173a9a9`. Plain members are `undecided` until stage 2, and the check runs with `--allow-undecided`.
+- **The check:** `scripts/swift_api_inventory.py`, with 13 tests on fixture headers, including the two negative controls. On the baseline headers it fails every suspend member, as it should before the annotations.
+- **The Swift cases:** `swift-check/errors.swift` and `errors.sh`, run per framework, one process per case with a time limit:
+  - both frameworks: `not-found`, `locked`, `closed`, `transaction-rollback`, `swift-embedder-error`;
+  - KvidEmbed only: `missing-model`, `embed-after-close`, `closed-embedder-index`.
+- **Not done in stage 1:**
+  - the cancellation cases. Step 0 settled what happens, and the README states it;
+  - `javap` and a Java caller on the built artifacts;
+  - the Android artifact.
+- **Risk:** the Swift code was written without a compiler, from the spellings step 0 verified. The first Mac run may find spelling errors; those come back to the cloud session.
+- **Local checks passed:** python, fixtures and jvm. Kotlin behaviour is unchanged and the existing tests pass.

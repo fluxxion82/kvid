@@ -230,3 +230,34 @@ Records: [pixel4xl/README.md](../measurements/2026-12-14-targeted-save-step1/pix
 - **Build `indexVersions` (steps 2 and 3).** It embeds the note the app wrote, and its cost does not grow with the store. Both hold whatever the phone figure is.
 - **Skip the replicated phone comparison of step 4.** The smoke split already gives the size of the gain at 5,000 notes, about 20 ms per edit, and no decision depends on knowing it more exactly. In its place: the JVM criterion, and one phone smoke run on the targeted path to confirm that the lookup and the count are gone.
 - **For the 200 ms edit target:** on this phone the embedding is what misses it. The store-side change helps every edit a little and long-lived stores more. It does not change which note lengths meet the target.
+
+## Steps 2 to 4 on the JVM (December 14, cloud session)
+
+The owner decided on December 14 to go with the recommendation above: build `indexVersions`, skip the replicated phone comparison, and make one phone smoke run on the targeted path instead.
+
+- **Step 2, the call:** `phase-5-targeted-vector-save` at `339efec`, from `main` at `173a9a9`.
+  - `Kvid.indexVersions(embedder, versionIds)` and `VectorSaveReport`, as designed above. The bulk call is untouched.
+  - Eleven tests in `TargetedVectorSaveTest` cover the plan's list. All 193 JVM tests of `kvid-core` pass, and the local check's python, fixtures and jvm parts passed; iOS and Android are not run in the cloud session.
+  - One addition: `Sql.trace`, an internal test hook that receives every statement's text. The "no global count" test uses it.
+- **Step 3, the measurement:** `phase-5-mobile-indexing` at `3fa1824`, which merges the branch above.
+  - `editpath=scan|targeted`, default `scan`. The line prints the path that ran.
+  - The study-only marks also cover `indexVersions`; its status part is zero.
+  - **One departure from the plan:** the checker cannot require `editpath=` on new lines, because nothing marks a line as new. It accepts a line without the field as a scan line only when the config does not set `editpath`. Lines from `3fa1824` on always print it.
+- **Step 4, JVM** ([records](../measurements/2026-12-14-targeted-save-step1/jvm-paths)): both paths at 500, 5,000 and 20,000 notes, three repeats, `bge-small` at 64 tokens, 200 edits. `edit_save` p50 in ms:
+
+  | Notes | Scan, repeats 1 to 3 | Targeted, repeats 1 to 3 |
+  |---|---|---|
+  | 500 | 18.1, 18.0, 16.5 | 16.5, 18.6, 15.9 |
+  | 5,000 | 26.8, 22.2, 23.8 | 21.8, 15.3, 16.7 |
+  | 20,000 | 43.8, 40.4, 42.0 | 15.5, 15.5, 17.8 |
+
+  - **The criterion holds.** The targeted path's median at 20,000 notes minus its median at 500 is −1.0, −3.1 and +1.9 ms in the three repeats, under the 3 ms limit each time. The scan path's difference is +25.7, +22.4 and +25.5 ms.
+  - **With marks, the targeted lookup is 0.24 to 0.31 ms** at every store size, and there is no status count.
+  - **The write** is unchanged: 2.1 to 3.1 ms at p50 on both paths, the version capture included.
+  - Repeat 1's first runs shared the machine with a compile. The other two repeats did not, and all three agree.
+  - The checker passes all 21 files.
+- **Still to do:**
+  - Codex's review of the diff of step 2;
+  - one phone smoke run on the targeted path (local session);
+  - the Mac's iOS check of `339efec`;
+  - the owner's decision to merge `phase-5-targeted-vector-save` to `main`.
