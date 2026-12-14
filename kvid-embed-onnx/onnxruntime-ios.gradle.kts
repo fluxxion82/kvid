@@ -7,8 +7,11 @@
 //   (onnxruntime.xcframework/<slice>/onnxruntime.framework/onnxruntime), and one archive per Kotlin
 //   target, <target>/libonnxruntime.a: the ios-arm64 slice as is, the simulator slice thinned to arm64.
 //   The ZIP lives in ${KVID_RUNTIME_CACHE:-~/.cache/kvid/runtime}/onnxruntime-c-<version>/, shared by
-//   worktrees. Download (4 attempts with backoff), extraction and thinning run under a cross-process lock
+//   worktrees. Download (the pinned URL, then the mirrors in runtime-pins.json, 4 attempts with backoff each;
+//   the pinned SHA-256 decides whatever the source), extraction and thinning run under a cross-process lock
 //   in that directory; the tree is built in a temporary directory and renamed into place atomically.
+//   A mirror is an asset of a release of this repository; when the pinned archive changes, upload the new
+//   one there and update the entry, or remove it.
 //
 // verifyOnnxRuntimeIos (never up-to-date, never cached) checks the SHA-256 of the ZIP and of every
 // produced file against the pins on every build, also when the producer was up-to-date or restored from
@@ -37,6 +40,8 @@ class OnnxRuntimePins(file: File) {
 
     val version: String
     val url: String
+    /** Other places that serve the same archive, tried in order after [url]; the digest decides, not the source. */
+    val mirrors: List<String>
     val sha256: String
     val bytes: Long
     val files: Map<String, String>
@@ -47,6 +52,7 @@ class OnnxRuntimePins(file: File) {
         version = json["version"] as String
         val archive = json["archive"] as Map<String, Any?>
         url = archive["url"] as String
+        mirrors = (archive["mirrors"] as List<String>?) ?: emptyList()
         sha256 = archive["sha256"] as String
         bytes = (archive["bytes"] as Number).toLong()
         files = json["files"] as Map<String, String>
@@ -57,6 +63,7 @@ class OnnxRuntimePins(file: File) {
     }
 
     val zipName get() = url.substringAfterLast('/')
+    val sources get() = listOf(url) + mirrors
 }
 
 abstract class OnnxRuntimeIosTask : DefaultTask() {
@@ -116,16 +123,32 @@ abstract class OnnxRuntimeIosTask : DefaultTask() {
         return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
-    /** Downloads the archive to the cache: up to 4 attempts with backoff on network errors; a digest mismatch is final. */
+    /**
+     * Downloads the archive to the cache from the first source that serves it: the pinned URL, then each
+     * mirror. Every source gets up to 4 attempts with backoff on network errors; a source that fails all of
+     * them, or answers with a permanent HTTP error, is given up and the next one is tried. A digest mismatch
+     * is final whatever the source: a wrong archive is never worked around.
+     */
     protected fun download(pins: OnnxRuntimePins, target: File) {
+        val failures = ArrayList<String>()
+        for (source in pins.sources) {
+            val failure = downloadFrom(source, pins, target) ?: return
+            failures += failure
+            logger.warn("onnxruntime: giving up on $source ($failure)")
+        }
+        throw GradleException("${pins.zipName}: download failed from every source:\n" + failures.joinToString("\n") { "  $it" })
+    }
+
+    /** One source: null when the verified archive is in place, else why this source was given up. */
+    private fun downloadFrom(source: String, pins: OnnxRuntimePins, target: File): String? {
         val partial = File(target.parentFile, target.name + ".part")
         val attempts = 4
         for (attempt in 1..attempts) {
-            logger.lifecycle("onnxruntime: downloading ${pins.url} (attempt $attempt of $attempts)")
+            logger.lifecycle("onnxruntime: downloading $source (attempt $attempt of $attempts)")
             try {
                 val digest = MessageDigest.getInstance("SHA-256")
                 var size = 0L
-                val connection = URI(pins.url).toURL().openConnection() as HttpURLConnection
+                val connection = URI(source).toURL().openConnection() as HttpURLConnection
                 connection.connectTimeout = 60_000
                 connection.readTimeout = 60_000
                 connection.instanceFollowRedirects = true
@@ -134,8 +157,8 @@ abstract class OnnxRuntimeIosTask : DefaultTask() {
                     val code = connection.responseCode
                     if (code !in 200..299) {
                         val permanent = code in 400..499 && code != 408 && code != 429
-                        val message = "HTTP $code for ${pins.url}"
-                        if (permanent) throw GradleException("${pins.zipName}: download failed: $message")
+                        val message = "HTTP $code for $source"
+                        if (permanent) { partial.delete(); return message }
                         throw IOException(message)
                     }
                     connection.inputStream.use { input ->
@@ -157,19 +180,20 @@ abstract class OnnxRuntimeIosTask : DefaultTask() {
                 val actual = digest.digest().joinToString("") { "%02x".format(it) }
                 if (actual != pins.sha256) {
                     partial.delete()
-                    throw GradleException("${target}: digest mismatch for ${pins.url}\n  expected ${pins.sha256}\n  got      $actual")
+                    throw GradleException("${target}: digest mismatch for $source\n  expected ${pins.sha256}\n  got      $actual")
                 }
                 Files.move(partial.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
-                logger.lifecycle("onnxruntime: downloaded and verified ${pins.zipName} (${pins.sha256})")
-                return
+                logger.lifecycle("onnxruntime: downloaded and verified ${pins.zipName} (${pins.sha256}) from $source")
+                return null
             } catch (error: IOException) {
                 partial.delete()
-                if (attempt == attempts) throw GradleException("${pins.zipName}: download failed (attempt $attempt of $attempts): $error\n  ${pins.url}", error)
+                if (attempt == attempts) return "$source: attempt $attempt of $attempts: $error"
                 val delay = 1L shl attempt
                 logger.warn("onnxruntime: attempt $attempt failed ($error); retrying in ${delay}s")
                 Thread.sleep(delay * 1000)
             }
         }
+        return "$source: no attempt was made"
     }
 
     /** Returns the cached, verified ZIP. A missing ZIP is downloaded; one that does not match is deleted and downloaded once. */
