@@ -1,0 +1,97 @@
+Review read-only, high effort. Do the review yourself; do not delegate. Report findings as P1/P2/P3 with
+file:line, and say what you ran or read. Treat every claim below and in the plan as a claim to check.
+
+Subject: docs/plans/swift-errors.md in this checkout (branch `planning` at 5e220db), a plan written by the
+cloud session on December 14. No code has been written for it. It follows the local session's check,
+docs/measurements/2026-12-14-swift-error-check/ (README.md, header-lines.txt, swift-signatures.txt,
+consumer/, output/).
+
+The code is not in this checkout's working tree. Read it from git, for example `git show 49d34fc:<path>`
+and `git ls-tree -r --name-only 49d34fc <dir>`:
+  - 49d34fc is the tip of `phase-5-mobile-indexing`, the commit the check was run at.
+  - `main` is the branch the plan would start from. Say whether `main` holds everything the plan intends to
+    annotate (kvid-core, kvid-embed-onnx with its iOS source set, kvid-embed-onnx-ios-framework and its
+    swift-check), and what follows if it does not.
+  Modules: kvid-core (store API in src/commonMain/kotlin/com/kvid/store/), kvid-embed-onnx (Embedder,
+  OnnxEmbedder, tokenizer; commonMain, iosMain, jvmMain/androidMain), kvid-embed-onnx-ios-framework
+  (the KvidEmbed framework and swift-check/), kvid-sample, scripts/check-local.sh, .github/workflows.
+The generated Objective-C headers of the release frameworks built at 49d34fc are not committed. If your
+sandbox lets you read them, they are in the sibling worktree:
+  ../mobile/kvid-core/build/XCFrameworks/release/KvidCore.xcframework/ios-arm64-simulator/KvidCore.framework/Headers/KvidCore.h
+  ../mobile/kvid-embed-onnx-ios-framework/build/XCFrameworks/release/KvidEmbed.xcframework/ios-arm64-simulator/KvidEmbed.framework/Headers/KvidEmbed.h
+Say whether you read them. You cannot build; where a claim needs a build to settle, say so and name the
+exact check the local session should run on its Mac.
+Kotlin's rules for exporting to Objective-C and Swift may have changed since your training data. Read the
+Kotlin version the project uses from its build files, and mark any statement about the exporter's behaviour
+that you could not confirm from the headers or the repository as "from memory, to verify".
+
+A. The problem statement.
+   - Are the plan's statements about the check correct against the record: what Swift sees, what the header
+     says, the three calls, the counts 89 and 91, "no function in the main sources declares what it throws"?
+   - "The sample app is not [affected], because it handles errors in its shared Kotlin code." Check it in
+     kvid-sample at 49d34fc: which library calls does its Swift code make directly, if any?
+   - "Not suspend functions are affected too." Is that right, and how does an unannotated plain function,
+     constructor or property look in the header: does it carry the fatal note or nothing at all?
+
+B. The choice in "Declare the errors": @Throws(Exception::class) on every exported function that can fail,
+   against a narrower list.
+   - What exactly does each choice bridge, for suspend functions and for plain ones? Cover: KvidException
+     and its subclasses, CancellationException, IllegalArgumentException and IllegalStateException from
+     require/check/error, exceptions from the platform layers (SQLite driver, file system, ONNX Runtime
+     cinterop), and Throwables that are not Exceptions.
+   - Is `Exception` the right class, or should it be `Throwable`, or `KvidException` plus named others?
+     Give the cases each choice gets wrong.
+   - What does Swift receive: the NSError's domain and code, where the Kotlin exception is, and how a Swift
+     caller gets from `catch` to a KvidException subclass and its `code`. Is the plan's sentence on this
+     correct and enough for the README example in step 4?
+   - "Kotlin callers see no change. `@Throws` only affects the exported header." Check for the JVM and
+     Android targets, for Java callers, for overriding and implementing members (must an override repeat the
+     annotation, and what happens when it differs), for expect/actual declarations, and for binary or API
+     compatibility checks the project runs.
+   - Where can the annotation not be placed or have no effect: properties and their getters, constructors
+     and init blocks, companion and top-level functions, extension functions, operator and inline functions,
+     functions with default arguments, typealiases, lambdas and suspend blocks passed in from Swift
+     (for example `transaction(block:)`), flows or other streaming results, AutoCloseable.close.
+
+C. "Keep it true".
+   - The header check: "no exported function may carry the note 'Other uncaught Kotlin exceptions are
+     fatal', apart from an explicit allowlist". Does that note appear on every kind of exported member that
+     can fail, or only on suspend functions? If a plain function, constructor or property getter without
+     @Throws carries no note, what must the check look for instead (for example the `error:` parameter or
+     the Swift `throws` in a synthesized interface)? Propose a check that fails when one new exported member
+     is added without the annotation, and say what it would report on the two headers today.
+   - Both frameworks export kvid-core. Should the check run on both headers, and can they differ?
+   - The three Swift cases. Does each one fail in the way the plan expects at 49d34fc: which exception type
+     and `code` for an update of an unknown note; what a second writable open of the same store in one
+     process throws; what the missing model file throws on iOS? Which cases are missing: a plain (not
+     suspend) function that fails, a constructor that fails on invalid arguments, a failing call inside
+     `transaction(block:)`, a call on a closed store or embedder, cancellation of a Swift Task during a
+     call, an error thrown from the embedder during `indexVectors`?
+   - How should the Swift check assert the error type so that it cannot pass for the wrong reason?
+
+D. What the plan leaves out or may miss in the export.
+   - Plain functions and properties (see B and C).
+   - The `Embedder` interface implemented in Swift. The plan puts "Swift implementations of Embedder that
+     throw into Kotlin" out of scope. If `Embedder.embed` gains @Throws, what changes for a Swift class that
+     implements the protocol: its required signature, what happens when it throws or calls its completion
+     handler with an error, and what Kotlin then sees inside `indexVectors`? Can it stay out of scope, or
+     does annotating the interface decide it either way?
+   - Any other exported surface a Swift caller reaches that can fail: sealed results, callbacks, iterators,
+     `use`-style helpers, objects whose methods throw after `close()`.
+   - Anything the annotation changes for the Android or JVM artifacts or for the sample app's build.
+
+E. The three open points. Give a recommendation on each, with the reason:
+   1. `Exception` or a narrower list;
+   2. plain functions that cannot realistically fail: annotate anyway or allowlist, and how the allowlist
+      is kept honest;
+   3. whether to add the embedder's own exception type now.
+
+F. The steps, "Who does what" and "Done when".
+   - Step 1 says no behaviour changes in Kotlin, so existing tests pass unchanged. True?
+   - Step 2 names the `ios-framework` part of scripts/check-local.sh. Does that part exist at 49d34fc and on
+     `main`, and does CI run it?
+   - Is "Done when" enough to say the problem is solved, or could all three lines hold while an exported
+     call still ends the process?
+
+G. Anything else in the plan that is worded more strongly than its evidence, or that would change a default
+   or a behaviour without the plan saying so.

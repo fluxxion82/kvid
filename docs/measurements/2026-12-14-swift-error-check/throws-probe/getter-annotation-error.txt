@@ -1,0 +1,3 @@
+probe.kt:45:5: error: this annotation is not applicable to target 'getter' and use-site target '@get'. Applicable targets: function, constructor
+    @get:Throws(Exception::class)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

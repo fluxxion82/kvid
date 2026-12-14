@@ -58,3 +58,28 @@ So the signature invites `try` and `catch`, and a Swift caller who writes them g
 - Functions that are not suspend functions (for example `close()`). Kotlin exports them without `throws`, so by the same rule an exception from one of them is fatal too. None was called to fail here.
 - A device build, and a debug build of the frameworks.
 - The sample app's own handling of errors.
+
+## Added after Codex's review of the plan: what `@Throws` does to the header
+
+Codex's review of [the plan](../../plans/swift-errors.md) ([its text](../../plans/swift-errors-codex-review-2026-12-14.md)) says the plan's header check would reject the plan's own fix. A compile settles it, so the local session compiled a throwaway file (`throws-probe/probe.kt`) into a framework with the standalone Kotlin/Native compiler 2.5.0-Beta1, the project's Kotlin version, for the iOS simulator. It is not project code and nothing in the project was changed. Only the header was read; nothing was run.
+
+| Declaration | Header (`throws-probe/Probe-header-lines-145-240.txt`) |
+|---|---|
+| suspend function, no annotation | completion handler; note "converts instances of CancellationException to errors. Other uncaught Kotlin exceptions are fatal." |
+| suspend function, `@Throws(Exception::class)` | completion handler; note "converts instances of Exception to errors. **Other uncaught Kotlin exceptions are fatal.**" |
+| suspend function, `@Throws(Throwable::class)` | completion handler; note "converts all Kotlin exceptions to errors." |
+| plain function, no annotation | no `error:` parameter and **no note at all** |
+| plain function, `@Throws(Exception::class)` | `error:(NSError **)` parameter and `swift_error`; the same note with the fatal sentence |
+| plain function, `@Throws(Throwable::class)` | `error:` parameter; "converts all Kotlin exceptions to errors." |
+| constructor with a `require`, no annotation | plain `initWithN:`, no note |
+| constructor, `@Throws(Exception::class)` | `initWithN:error:`, nullable result, the note with the fatal sentence |
+| data class with a `require` | `initWithN:` and a generated `doCopyN:`, neither with a note; the copy cannot be annotated |
+| property getter that throws | a plain property, no note |
+| `@get:Throws(Exception::class)` on a property | does not compile for this target: "not applicable to target 'getter' ... Applicable targets: function, constructor" (`throws-probe/getter-annotation-error.txt`) |
+| interface suspend function, `@Throws(Exception::class)` | completion handler; the note with the fatal sentence |
+
+So, for the plan:
+
+- **The fatal sentence stays under `@Throws(Exception::class)`.** A check for "no function carries the fatal note" fails on every function the plan annotates. Only `Throwable` removes the sentence.
+- **The sentence is absent from every unannotated plain function, constructor, generated copy and property.** The same check passes over all of them, and those are the members that have no error channel at all. In the two real headers no method has an `error:` parameter today (0 in each).
+- **A plain function that gains the annotation changes its Objective-C selector and its Swift call** (`try` is then required).

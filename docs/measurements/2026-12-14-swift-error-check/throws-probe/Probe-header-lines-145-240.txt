@@ -1,0 +1,96 @@
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("Annotated")))
+@interface ProbeAnnotated : ProbeBase
+
+/**
+ * @note This method converts instances of Exception to errors.
+ * Other uncaught Kotlin exceptions are fatal.
+*/
+- (instancetype _Nullable)initWithN:(int32_t)n error:(NSError * _Nullable * _Nullable)error __attribute__((swift_name("init(n:)"))) __attribute__((objc_designated_initializer));
+@property (readonly) int32_t n __attribute__((swift_name("n")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("Api")))
+@interface ProbeApi : ProbeBase
++ (instancetype)alloc __attribute__((unavailable));
++ (instancetype)allocWithZone:(struct _NSZone *)zone __attribute__((unavailable));
++ (instancetype)api __attribute__((swift_name("init()")));
+@property (class, readonly, getter=shared) ProbeApi *shared __attribute__((swift_name("shared")));
+
+/**
+ * @note This method converts instances of Exception to errors.
+ * Other uncaught Kotlin exceptions are fatal.
+*/
+- (int32_t)plainExceptionN:(int32_t)n error:(NSError * _Nullable * _Nullable)error __attribute__((swift_name("plainException(n:)"))) __attribute__((swift_error(nonnull_error)));
+
+/**
+ * @note This method converts instances of IllegalArgumentException, CancellationException to errors.
+ * Other uncaught Kotlin exceptions are fatal.
+*/
+- (int32_t)plainListN:(int32_t)n error:(NSError * _Nullable * _Nullable)error __attribute__((swift_name("plainList(n:)"))) __attribute__((swift_error(nonnull_error)));
+
+/**
+ * @note This method converts all Kotlin exceptions to errors.
+*/
+- (int32_t)plainThrowableN:(int32_t)n error:(NSError * _Nullable * _Nullable)error __attribute__((swift_name("plainThrowable(n:)"))) __attribute__((swift_error(nonnull_error)));
+- (int32_t)plainUnannotatedN:(int32_t)n __attribute__((swift_name("plainUnannotated(n:)")));
+
+/**
+ * @note This method converts instances of Exception to errors.
+ * Other uncaught Kotlin exceptions are fatal.
+*/
+- (void)suspendExceptionN:(int32_t)n completionHandler:(void (^)(ProbeInt * _Nullable, NSError * _Nullable))completionHandler __attribute__((swift_name("suspendException(n:completionHandler:)")));
+
+/**
+ * @note This method converts all Kotlin exceptions to errors.
+*/
+- (void)suspendThrowableN:(int32_t)n completionHandler:(void (^)(ProbeInt * _Nullable, NSError * _Nullable))completionHandler __attribute__((swift_name("suspendThrowable(n:completionHandler:)")));
+
+/**
+ * @note This method converts instances of CancellationException to errors.
+ * Other uncaught Kotlin exceptions are fatal.
+*/
+- (void)suspendUnannotatedN:(int32_t)n completionHandler:(void (^)(ProbeInt * _Nullable, NSError * _Nullable))completionHandler __attribute__((swift_name("suspendUnannotated(n:completionHandler:)")));
+
+/**
+ * @note This method converts instances of Exception to errors.
+ * Other uncaught Kotlin exceptions are fatal.
+*/
+- (void)useSourceSource:(id<ProbeSource>)source completionHandler:(void (^)(NSString * _Nullable, NSError * _Nullable))completionHandler __attribute__((swift_name("useSource(source:completionHandler:)")));
+@property (readonly) int32_t unannotatedGetter __attribute__((swift_name("unannotatedGetter")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("Failing")))
+@interface ProbeFailing : ProbeBase
+- (instancetype)initWithN:(int32_t)n __attribute__((swift_name("init(n:)"))) __attribute__((objc_designated_initializer));
+@property (readonly) int32_t n __attribute__((swift_name("n")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("Opts")))
+@interface ProbeOpts : ProbeBase
+- (instancetype)initWithN:(int32_t)n __attribute__((swift_name("init(n:)"))) __attribute__((objc_designated_initializer));
+- (ProbeOpts *)doCopyN:(int32_t)n __attribute__((swift_name("doCopy(n:)")));
+- (BOOL)isEqual:(id _Nullable)other __attribute__((swift_name("isEqual(_:)")));
+- (NSUInteger)hash __attribute__((swift_name("hash()")));
+- (NSString *)description __attribute__((swift_name("description()")));
+@property (readonly) int32_t n __attribute__((swift_name("n")));
+@end
+
+__attribute__((swift_name("Source")))
+@protocol ProbeSource
+@required
+
+/**
+ * @note This method converts instances of Exception to errors.
+ * Other uncaught Kotlin exceptions are fatal.
+*/
+- (void)loadKey:(NSString *)key completionHandler:(void (^)(NSString * _Nullable, NSError * _Nullable))completionHandler __attribute__((swift_name("load(key:completionHandler:)")));
+@end
+
+__attribute__((swift_name("KotlinThrowable")))
+@interface ProbeKotlinThrowable : ProbeBase
