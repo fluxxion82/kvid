@@ -349,6 +349,75 @@ class Kvid private constructor(
         }
     }
 
+    /**
+     * Embeds and stores the vector of each of [versionIds] that is still a document's current version and
+     * has no vector, and looks at no other version: the call for "save this note, then make it searchable
+     * by meaning". Its cost does not depend on how many documents the store holds.
+     *
+     * [update] returns the version id. For a new document, take it inside the same write transaction,
+     * so that a later edit cannot slip in between: `transaction { get(put(text))!!.version.versionId }`.
+     *
+     * The report counts what this call did. `embedded` is the number of vectors it inserted; `skipped`
+     * counts every other distinct id: unknown, deleted, superseded (also while the model ran), already
+     * embedded, or stored first by a concurrent call. A superseded version is not replaced by its
+     * successor; the edit that made the successor indexes it with its own call.
+     *
+     * Guarantees shared with [indexVectors]: the embedder runs outside the store lock; its spec is checked
+     * before embedding and again inside the write, and a different recorded spec raises
+     * [KvidException.EmbeddingMismatch] before anything is written; a vector is only stored for a version
+     * that is still current. Unlike [indexVectors], a batch that stores no vector changes nothing: it does
+     * not record the spec and does not expire cursors.
+     *
+     * Ids are embedded in batches of at most 256. Each batch commits on its own: earlier batches stay
+     * stored if a later one fails. Cancellation is honoured until a batch's write begins; a write that has
+     * begun completes, so a caller cancelled at that moment may not receive the report for vectors that
+     * are stored. Two calls given the same version may both run the model; only one stores its vector.
+     */
+    suspend fun indexVersions(embedder: Embedder, versionIds: List<VersionId>): VectorSaveReport {
+        rejectInsideTransaction("indexVersions")
+        if (readOnly) throw KvidException.ReadOnly("store opened read-only: $path")
+        val spec = embedder.spec
+        Ops.requireSpec(read { Ops.embeddingSpec(conn) }, spec)
+        val distinct = versionIds.distinct()
+        var embedded = 0
+        for (ids in distinct.chunked(MAX_EMBED_BATCH)) {
+            val batch = read { Ops.targetedInputs(conn, ids) }
+            if (batch.isEmpty()) continue
+            val vectors = embedder.embed(batch.map { it.second })
+            if (vectors.size != batch.size) throw KvidException.InvalidVector("the embedder returned ${vectors.size} vectors for ${batch.size} texts")
+            val prepared = batch.mapIndexed { i, (versionId, _) -> versionId to VectorCodec.prepare(spec, vectors[i], "the vector for version $versionId") }
+            currentCoroutineContext().ensureActive()
+            embedded += targetedVectorWrite(spec, prepared)
+        }
+        return VectorSaveReport(embedded, distinct.size - embedded)
+    }
+
+    /**
+     * The write of [indexVersions]: one transaction that commits only if it inserted a vector. With no
+     * insert it rolls back, so the spec stays unrecorded and commit_seq does not move.
+     */
+    private suspend fun targetedVectorWrite(spec: EmbeddingSpec, vectors: List<Pair<Long, FloatArray>>): Int =
+        gate.withLock {
+            ensureOpen()
+            // Last point at which cancellation stops the call: the write below runs to completion.
+            currentCoroutineContext().ensureActive()
+            withContext(NonCancellable + dispatcher) {
+                conn.exec("BEGIN IMMEDIATE")
+                try {
+                    val written = Ops.storeVectors(conn, spec, vectors)
+                    if (written == 0) {
+                        conn.exec("ROLLBACK")
+                    } else {
+                        conn.exec("UPDATE kvid_meta SET commit_seq = commit_seq + 1 WHERE id = 1")
+                        conn.exec("COMMIT")
+                    }
+                    written
+                } catch (t: Throwable) {
+                    runCatching { conn.exec("ROLLBACK") }; throw t
+                }
+            }
+        }
+
     /** Deletes every vector and the recorded spec, so a different embedding model can be indexed. */
     suspend fun resetVectors() {
         if (readOnly) throw KvidException.ReadOnly("store opened read-only: $path")
@@ -1026,6 +1095,17 @@ internal object Ops {
         val ids = conn.query(
             "SELECT c.version_id FROM current c WHERE NOT EXISTS (SELECT 1 FROM version_vectors x WHERE x.version_id = c.version_id) ORDER BY c.version_id LIMIT ?",
             { bindLong(1, count.toLong()) }
+        ) { getLong(0) }
+        return loadVersions(conn, ids).map { it.versionId to embeddingInput(it.title, it.body) }
+    }
+
+    /** Embedding inputs for those of [versionIds] that are current versions without a vector, by keyed lookups only. */
+    fun targetedInputs(conn: SQLiteConnection, versionIds: List<Long>): List<Pair<Long, String>> {
+        if (versionIds.isEmpty()) return emptyList()
+        val ids = conn.query(
+            "SELECT c.version_id FROM current c WHERE c.version_id IN (${versionIds.joinToString(",") { "?" }}) " +
+                "AND NOT EXISTS (SELECT 1 FROM version_vectors x WHERE x.version_id = c.version_id) ORDER BY c.version_id",
+            { versionIds.forEachIndexed { i, id -> bindLong(i + 1, id) } }
         ) { getLong(0) }
         return loadVersions(conn, ids).map { it.versionId to embeddingInput(it.title, it.body) }
     }

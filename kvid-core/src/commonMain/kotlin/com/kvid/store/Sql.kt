@@ -6,6 +6,9 @@ import androidx.sqlite.execSQL
 
 /** Thin, exception-translating helpers over the driver API. Bind indices are 1-based, columns 0-based. */
 internal object Sql {
+    /** Test hook: when set, receives the text of every statement run through these helpers. */
+    var trace: ((String) -> Unit)? = null
+
     fun <T> SQLiteConnection.readSnapshot(block: () -> T): T {
         exec("BEGIN")
         try {
@@ -20,13 +23,14 @@ internal object Sql {
         }
     }
 
-    fun SQLiteConnection.exec(sql: String) = SqliteErrors.guard(sql.take(60)) { execSQL(sql) }
+    fun SQLiteConnection.exec(sql: String) = SqliteErrors.guard(sql.take(60)) { trace?.invoke(sql); execSQL(sql) }
 
     inline fun <T> SQLiteConnection.query(
         sql: String,
         crossinline bind: SQLiteStatement.() -> Unit = {},
         crossinline map: SQLiteStatement.() -> T
     ): List<T> = SqliteErrors.guard(sql.take(60)) {
+        trace?.invoke(sql)
         prepare(sql).use { stmt ->
             stmt.bind()
             val out = ArrayList<T>()
@@ -40,6 +44,7 @@ internal object Sql {
         crossinline bind: SQLiteStatement.() -> Unit = {},
         crossinline map: SQLiteStatement.() -> T
     ): T? = SqliteErrors.guard(sql.take(60)) {
+        trace?.invoke(sql)
         prepare(sql).use { stmt ->
             stmt.bind()
             if (stmt.step()) stmt.map() else null
@@ -53,6 +58,7 @@ internal object Sql {
         queryOne(sql) { getText(0) } ?: throw KvidException.Io("no row returned for: $sql")
 
     fun SQLiteConnection.update(sql: String, bind: SQLiteStatement.() -> Unit) = SqliteErrors.guard(sql.take(60)) {
+        trace?.invoke(sql)
         prepare(sql).use { stmt -> stmt.bind(); stmt.step() }
     }
 

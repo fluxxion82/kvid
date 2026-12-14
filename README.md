@@ -47,6 +47,19 @@ OnnxEmbedder.open(modelPath = "…/model.onnx", vocabPath = "…/vocab.txt").use
 }
 ```
 
+To make one note searchable by meaning as soon as it is saved, give `indexVersions` the version the edit wrote. It embeds that version and looks at no other, so its cost does not grow with the store:
+
+```kotlin
+// A new note: take the version id inside the write, so that a later edit cannot slip in between.
+val versionId = store.transaction { get(put("Call the plumber on Monday"))!!.version.versionId }
+store.indexVersions(embedder, listOf(versionId))
+
+// An edited note: update returns the version id.
+store.indexVersions(embedder, listOf(store.update(id, "Call the plumber on Tuesday")))
+```
+
+`indexVectors` remains the call for bulk indexing and for catching up: it embeds whatever has no vector yet, oldest first, and reports how many documents are still pending.
+
 - The app supplies `onnx/model.onnx` (about 133 MB, fp32) and `vocab.txt` from the model repository, bundled or downloaded. The embedder records SHA-256 digests of both in the store's `EmbeddingSpec`, so different files count as a different model. `kvid-embed-onnx/scripts/model-pins.json` lists the revision and digests the tests use.
 - Inputs longer than 512 tokens are truncated.
 - Memory: ONNX Runtime keeps its peak working memory (about 460 MB in total on Android) while the embedder is open; close it after bulk indexing. A process that must keep it open with less memory can pass `OnnxOptions(cpuMemoryArena = false)`, which returns to about 220 MB after each call but made inference 1.6 to 1.9 times slower on a Pixel 8.
