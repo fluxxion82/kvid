@@ -4,6 +4,9 @@
   "license": "MIT",
   "archive": {
     "url": "https://download.onnxruntime.ai/pod-archive-onnxruntime-c-1.30.0.zip",
+    "mirrors": [
+      "https://github.com/fluxxion82/kvid/releases/download/third-party-onnxruntime-c-1.30.0/pod-archive-onnxruntime-c-1.30.0.zip"
+    ],
     "sha256": "e6f1670c14406fd9f082bb400ab197a9b0a9646058ca6366e440642e2b54a2ea",
     "bytes": 63965603
   },
