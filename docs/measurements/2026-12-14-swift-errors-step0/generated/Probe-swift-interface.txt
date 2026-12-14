@@ -1,0 +1,678 @@
+open class KotlinBase : NSObject {
+
+    open class func initialize()
+}
+
+extension KotlinBase : NSCopying {
+}
+
+open class KotlinMutableSet<ObjectType> : NSMutableSet where ObjectType : AnyObject {
+}
+
+open class KotlinMutableDictionary<KeyType, ObjectType> : NSMutableDictionary where KeyType : AnyObject, ObjectType : AnyObject {
+}
+
+extension NSError {
+
+    open var kotlinException: Any? { get }
+}
+
+open class KotlinNumber : NSNumber {
+}
+
+open class KotlinByte : KotlinNumber {
+
+    public init(value: CChar)
+
+    public convenience init(char value: CChar)
+}
+
+open class KotlinUByte : KotlinNumber {
+
+    public init(value: UInt8)
+
+    public convenience init(unsignedChar value: UInt8)
+}
+
+open class KotlinShort : KotlinNumber {
+
+    public init(value: Int16)
+
+    public convenience init(short value: Int16)
+}
+
+open class KotlinUShort : KotlinNumber {
+
+    public init(value: UInt16)
+
+    public convenience init(unsignedShort value: UInt16)
+}
+
+open class KotlinInt : KotlinNumber {
+
+    public init(value: Int32)
+
+    public convenience init(int value: Int32)
+}
+
+open class KotlinUInt : KotlinNumber {
+
+    public init(value: UInt32)
+
+    public convenience init(unsignedInt value: UInt32)
+}
+
+open class KotlinLong : KotlinNumber {
+
+    public init(value: Int64)
+
+    public convenience init(longLong value: Int64)
+}
+
+open class KotlinULong : KotlinNumber {
+
+    public init(value: UInt64)
+
+    public convenience init(unsignedLongLong value: UInt64)
+}
+
+open class KotlinFloat : KotlinNumber {
+
+    public init(value: Float)
+
+    public convenience init(float value: Float)
+}
+
+open class KotlinDouble : KotlinNumber {
+
+    public init(value: Double)
+
+    public convenience init(double value: Double)
+}
+
+open class KotlinBoolean : KotlinNumber {
+
+    public init(value: Bool)
+
+    public convenience init(bool value: Bool)
+}
+
+public protocol AliasRoot {
+
+    /**
+     * @note This method converts instances of Exception to errors.
+     * Other uncaught Kotlin exceptions are fatal.
+    */
+    func aliasInterfaceSuspend(fail: Bool, completionHandler: @escaping @Sendable (String?, (any Error)?) -> Void)
+
+    /**
+     * @note This method converts instances of Exception to errors.
+     * Other uncaught Kotlin exceptions are fatal.
+    */
+    func aliasInterfaceSuspend(fail: Bool) async throws -> String
+}
+
+public class AliasUser : KotlinBase, AliasRoot {
+
+    public init()
+
+    /**
+     * @note This method converts instances of Exception to errors.
+     * Other uncaught Kotlin exceptions are fatal.
+    */
+    open func aliasInterfaceSuspend(fail: Bool, completionHandler: @escaping @Sendable (String?, (any Error)?) -> Void)
+
+    /**
+     * @note This method converts instances of Exception to errors.
+     * Other uncaught Kotlin exceptions are fatal.
+    */
+    open func aliasInterfaceSuspend(fail: Bool) async throws -> String
+
+    /**
+     * @note This method converts instances of Exception to errors.
+     * Other uncaught Kotlin exceptions are fatal.
+    */
+    open func aliasPlain(fail: Bool) throws -> String
+
+    /**
+     * @note This method converts instances of Exception to errors.
+     * Other uncaught Kotlin exceptions are fatal.
+    */
+    open func aliasSuspend(fail: Bool, completionHandler: @escaping @Sendable (String?, (any Error)?) -> Void)
+
+    /**
+     * @note This method converts instances of Exception to errors.
+     * Other uncaught Kotlin exceptions are fatal.
+    */
+    open func aliasSuspend(fail: Bool) async throws -> String
+
+    open func barePlain(fail: Bool) -> String
+
+    /**
+     * @note This method converts instances of CancellationException to errors.
+     * Other uncaught Kotlin exceptions are fatal.
+    */
+    open func bareSuspend(fail: Bool, completionHandler: @escaping @Sendable (String?, (any Error)?) -> Void)
+
+    /**
+     * @note This method converts instances of CancellationException to errors.
+     * Other uncaught Kotlin exceptions are fatal.
+    */
+    open func bareSuspend(fail: Bool) async throws -> String
+
+    /**
+     * @note This method converts instances of Exception to errors.
+     * Other uncaught Kotlin exceptions are fatal.
+    */
+    open func stdlibPlain(fail: Bool) throws -> String
+
+    /**
+     * @note This method converts instances of Exception to errors.
+     * Other uncaught Kotlin exceptions are fatal.
+    */
+    open func stdlibSuspend(fail: Bool, completionHandler: @escaping @Sendable (String?, (any Error)?) -> Void)
+
+    /**
+     * @note This method converts instances of Exception to errors.
+     * Other uncaught Kotlin exceptions are fatal.
+    */
+    open func stdlibSuspend(fail: Bool) async throws -> String
+}
+
+public class Calls : KotlinBase {
+
+    public convenience init()
+
+    open class var shared: Calls { get }
+
+    /** What Kotlin sees when a Swift embedder returns or fails. Never throws.
+     *
+     * @note This method converts instances of CancellationException to errors.
+     * Other uncaught Kotlin exceptions are fatal.
+    */
+    open func describeEmbed(embedder: any PEmbedder, completionHandler: @escaping @Sendable (String?, (any Error)?) -> Void)
+
+    /** What Kotlin sees when a Swift embedder returns or fails. Never throws.
+     *
+     * @note This method converts instances of CancellationException to errors.
+     * Other uncaught Kotlin exceptions are fatal.
+    */
+    open func describeEmbed(embedder: any PEmbedder) async throws -> String
+
+    /**
+     * @note This method converts instances of CancellationException to errors.
+     * Other uncaught Kotlin exceptions are fatal.
+    */
+    open func describeEmbedT(embedder: any PEmbedderT, completionHandler: @escaping @Sendable (String?, (any Error)?) -> Void)
+
+    /**
+     * @note This method converts instances of CancellationException to errors.
+     * Other uncaught Kotlin exceptions are fatal.
+    */
+    open func describeEmbedT(embedder: any PEmbedderT) async throws -> String
+
+    /** The round trip: the embedder's failure leaves through an annotated function, as indexVectors would let it.
+     *
+     * @note This method converts instances of Exception to errors.
+     * Other uncaught Kotlin exceptions are fatal.
+    */
+    open func passThrough(embedder: any PEmbedder, completionHandler: @escaping @Sendable (KotlinInt?, (any Error)?) -> Void)
+
+    /** The round trip: the embedder's failure leaves through an annotated function, as indexVectors would let it.
+     *
+     * @note This method converts instances of Exception to errors.
+     * Other uncaught Kotlin exceptions are fatal.
+    */
+    open func passThrough(embedder: any PEmbedder) async throws -> KotlinInt
+
+    /** Today's shape: no annotation on the outer function.
+     *
+     * @note This method converts instances of CancellationException to errors.
+     * Other uncaught Kotlin exceptions are fatal.
+    */
+    open func passThroughBare(embedder: any PEmbedder, completionHandler: @escaping @Sendable (KotlinInt?, (any Error)?) -> Void)
+
+    /** Today's shape: no annotation on the outer function.
+     *
+     * @note This method converts instances of CancellationException to errors.
+     * Other uncaught Kotlin exceptions are fatal.
+    */
+    open func passThroughBare(embedder: any PEmbedder) async throws -> KotlinInt
+
+    /**
+     * @note This method converts instances of Exception to errors.
+     * Other uncaught Kotlin exceptions are fatal.
+    */
+    open func passThroughT(embedder: any PEmbedderT, completionHandler: @escaping @Sendable (KotlinInt?, (any Error)?) -> Void)
+
+    /**
+     * @note This method converts instances of Exception to errors.
+     * Other uncaught Kotlin exceptions are fatal.
+    */
+    open func passThroughT(embedder: any PEmbedderT) async throws -> KotlinInt
+
+    /** kvid's transaction shape: commit when the block returns, roll back and rethrow when it throws.
+     *
+     * @note This method converts instances of Exception to errors.
+     * Other uncaught Kotlin exceptions are fatal.
+    */
+    open func transaction(block: any KotlinSuspendFunction1, completionHandler: @escaping @Sendable (Any?, (any Error)?) -> Void)
+
+    /** kvid's transaction shape: commit when the block returns, roll back and rethrow when it throws.
+     *
+     * @note This method converts instances of Exception to errors.
+     * Other uncaught Kotlin exceptions are fatal.
+    */
+    open func transaction(block: any KotlinSuspendFunction1) async throws -> Any?
+}
+
+public class Cancel : KotlinBase {
+
+    public convenience init()
+
+    open class var shared: Cancel { get }
+
+    /** Suspends for [millis]. Records whether the coroutine was cancelled while it waited.
+     *
+     * @note This method converts instances of CancellationException to errors.
+     * Other uncaught Kotlin exceptions are fatal.
+    */
+    open func hang(millis: Int64, completionHandler: @escaping @Sendable (String?, (any Error)?) -> Void)
+
+    /** Suspends for [millis]. Records whether the coroutine was cancelled while it waited.
+     *
+     * @note This method converts instances of CancellationException to errors.
+     * Other uncaught Kotlin exceptions are fatal.
+    */
+    open func hang(millis: Int64) async throws -> String
+
+    /**
+     * @note This method converts instances of Exception to errors.
+     * Other uncaught Kotlin exceptions are fatal.
+    */
+    open func hangT(millis: Int64, completionHandler: @escaping @Sendable (String?, (any Error)?) -> Void)
+
+    /**
+     * @note This method converts instances of Exception to errors.
+     * Other uncaught Kotlin exceptions are fatal.
+    */
+    open func hangT(millis: Int64) async throws -> String
+
+    /** A CancellationException thrown directly. No annotation.
+     *
+     * @note This method converts instances of CancellationException to errors.
+     * Other uncaught Kotlin exceptions are fatal.
+    */
+    open func kotlinThrowsCancellation(completionHandler: @escaping @Sendable (String?, (any Error)?) -> Void)
+
+    /** A CancellationException thrown directly. No annotation.
+     *
+     * @note This method converts instances of CancellationException to errors.
+     * Other uncaught Kotlin exceptions are fatal.
+    */
+    open func kotlinThrowsCancellation() async throws -> String
+
+    /** A cancellation that starts in Kotlin: withTimeout cancels the wait. No annotation.
+     *
+     * @note This method converts instances of CancellationException to errors.
+     * Other uncaught Kotlin exceptions are fatal.
+    */
+    open func kotlinTimeout(completionHandler: @escaping @Sendable (String?, (any Error)?) -> Void)
+
+    /** A cancellation that starts in Kotlin: withTimeout cancels the wait. No annotation.
+     *
+     * @note This method converts instances of CancellationException to errors.
+     * Other uncaught Kotlin exceptions are fatal.
+    */
+    open func kotlinTimeout() async throws -> String
+
+    /**
+     * @note This method converts instances of Exception to errors.
+     * Other uncaught Kotlin exceptions are fatal.
+    */
+    open func kotlinTimeoutT(completionHandler: @escaping @Sendable (String?, (any Error)?) -> Void)
+
+    /**
+     * @note This method converts instances of Exception to errors.
+     * Other uncaught Kotlin exceptions are fatal.
+    */
+    open func kotlinTimeoutT() async throws -> String
+}
+
+public class Journal : KotlinBase {
+
+    public convenience init()
+
+    open class var shared: Journal { get }
+
+    open func add(line: String)
+
+    open func clear()
+
+    open func text() -> String
+}
+
+public class Opener : KotlinBase {
+
+    public init()
+
+    open class var companion: Opener.Companion { get }
+}
+
+extension Opener {
+
+    public class Companion : KotlinBase {
+
+        public convenience init()
+
+        open class var shared: Opener.Companion { get }
+
+        /**
+         * @note This method converts instances of Exception to errors.
+         * Other uncaught Kotlin exceptions are fatal.
+        */
+        open func actualOnly(fail: Bool, completionHandler: @escaping @Sendable (String?, (any Error)?) -> Void)
+
+        /**
+         * @note This method converts instances of Exception to errors.
+         * Other uncaught Kotlin exceptions are fatal.
+        */
+        open func actualOnly(fail: Bool) async throws -> String
+
+        /**
+         * @note This method converts instances of Exception to errors.
+         * Other uncaught Kotlin exceptions are fatal.
+        */
+        open func both(fail: Bool, completionHandler: @escaping @Sendable (String?, (any Error)?) -> Void)
+
+        /**
+         * @note This method converts instances of Exception to errors.
+         * Other uncaught Kotlin exceptions are fatal.
+        */
+        open func both(fail: Bool) async throws -> String
+
+        /**
+         * @note This method converts instances of CancellationException to errors.
+         * Other uncaught Kotlin exceptions are fatal.
+        */
+        open func expectOnly(fail: Bool, completionHandler: @escaping @Sendable (String?, (any Error)?) -> Void)
+
+        /**
+         * @note This method converts instances of CancellationException to errors.
+         * Other uncaught Kotlin exceptions are fatal.
+        */
+        open func expectOnly(fail: Bool) async throws -> String
+
+        /**
+         * @note This method converts instances of Exception to errors.
+         * Other uncaught Kotlin exceptions are fatal.
+        */
+        open func iosActualOnly(fail: Bool, completionHandler: @escaping @Sendable (String?, (any Error)?) -> Void)
+
+        /**
+         * @note This method converts instances of Exception to errors.
+         * Other uncaught Kotlin exceptions are fatal.
+        */
+        open func iosActualOnly(fail: Bool) async throws -> String
+
+        /**
+         * @note This method converts instances of CancellationException to errors.
+         * Other uncaught Kotlin exceptions are fatal.
+        */
+        open func neither(fail: Bool, completionHandler: @escaping @Sendable (String?, (any Error)?) -> Void)
+
+        /**
+         * @note This method converts instances of CancellationException to errors.
+         * Other uncaught Kotlin exceptions are fatal.
+        */
+        open func neither(fail: Bool) async throws -> String
+    }
+}
+
+public protocol PEmbedder {
+
+    /**
+     * @note This method converts instances of CancellationException to errors.
+     * Other uncaught Kotlin exceptions are fatal.
+    */
+    func embed(texts: [String], completionHandler: @escaping @Sendable ([KotlinFloatArray]?, (any Error)?) -> Void)
+
+    /**
+     * @note This method converts instances of CancellationException to errors.
+     * Other uncaught Kotlin exceptions are fatal.
+    */
+    func embed(texts: [String]) async throws -> [KotlinFloatArray]
+}
+
+public protocol PEmbedderT {
+
+    /**
+     * @note This method converts instances of Exception to errors.
+     * Other uncaught Kotlin exceptions are fatal.
+    */
+    func embed(texts: [String], completionHandler: @escaping @Sendable ([KotlinFloatArray]?, (any Error)?) -> Void)
+
+    /**
+     * @note This method converts instances of Exception to errors.
+     * Other uncaught Kotlin exceptions are fatal.
+    */
+    func embed(texts: [String]) async throws -> [KotlinFloatArray]
+}
+
+public class PTransaction : KotlinBase {
+
+    /**
+     * @note This method converts instances of Exception to errors.
+     * Other uncaught Kotlin exceptions are fatal.
+    */
+    open func failing(completionHandler: @escaping @Sendable (KotlinInt?, (any Error)?) -> Void)
+
+    /**
+     * @note This method converts instances of Exception to errors.
+     * Other uncaught Kotlin exceptions are fatal.
+    */
+    open func failing() async throws -> KotlinInt
+
+    /**
+     * @note This method converts instances of Exception to errors.
+     * Other uncaught Kotlin exceptions are fatal.
+    */
+    open func put(text: String, completionHandler: @escaping @Sendable (KotlinInt?, (any Error)?) -> Void)
+
+    /**
+     * @note This method converts instances of Exception to errors.
+     * Other uncaught Kotlin exceptions are fatal.
+    */
+    open func put(text: String) async throws -> KotlinInt
+
+    open var staged: Int32 { get }
+}
+
+public class Placement_iosKt : KotlinBase {
+
+    /**
+     * @note This method converts instances of Exception to errors.
+     * Other uncaught Kotlin exceptions are fatal.
+    */
+    open class func topActualOnly(fail: Bool, completionHandler: @escaping @Sendable (String?, (any Error)?) -> Void)
+
+    /**
+     * @note This method converts instances of Exception to errors.
+     * Other uncaught Kotlin exceptions are fatal.
+    */
+    open class func topActualOnly(fail: Bool) async throws -> String
+
+    /**
+     * @note This method converts instances of Exception to errors.
+     * Other uncaught Kotlin exceptions are fatal.
+    */
+    open class func topBoth(fail: Bool, completionHandler: @escaping @Sendable (String?, (any Error)?) -> Void)
+
+    /**
+     * @note This method converts instances of Exception to errors.
+     * Other uncaught Kotlin exceptions are fatal.
+    */
+    open class func topBoth(fail: Bool) async throws -> String
+
+    /**
+     * @note This method converts instances of CancellationException to errors.
+     * Other uncaught Kotlin exceptions are fatal.
+    */
+    open class func topExpectOnly(fail: Bool, completionHandler: @escaping @Sendable (String?, (any Error)?) -> Void)
+
+    /**
+     * @note This method converts instances of CancellationException to errors.
+     * Other uncaught Kotlin exceptions are fatal.
+    */
+    open class func topExpectOnly(fail: Bool) async throws -> String
+
+    /**
+     * @note This method converts instances of CancellationException to errors.
+     * Other uncaught Kotlin exceptions are fatal.
+    */
+    open class func topNeither(fail: Bool, completionHandler: @escaping @Sendable (String?, (any Error)?) -> Void)
+
+    /**
+     * @note This method converts instances of CancellationException to errors.
+     * Other uncaught Kotlin exceptions are fatal.
+    */
+    open class func topNeither(fail: Bool) async throws -> String
+}
+
+open class KotlinThrowable : KotlinBase {
+
+    public init()
+
+    public init(message: String?)
+
+    public init(cause: KotlinThrowable?)
+
+    public init(message: String?, cause: KotlinThrowable?)
+
+    /**
+     * @note annotations
+     *   kotlin.experimental.ExperimentalNativeApi
+    */
+    open func getStackTrace() -> KotlinArray<NSString>
+
+    open func printStackTrace()
+
+    open func description() -> String
+
+    open var cause: KotlinThrowable? { get }
+
+    open var message: String? { get }
+
+    open func asError() -> any Error
+}
+
+open class KotlinException : KotlinThrowable {
+
+    public init()
+
+    public init(message: String?)
+
+    public init(cause: KotlinThrowable?)
+
+    public init(message: String?, cause: KotlinThrowable?)
+}
+
+open class KotlinRuntimeException : KotlinException {
+
+    public init()
+
+    public init(message: String?)
+
+    public init(cause: KotlinThrowable?)
+
+    public init(message: String?, cause: KotlinThrowable?)
+}
+
+open class KotlinIllegalStateException : KotlinRuntimeException {
+
+    public init()
+
+    public init(message: String?)
+
+    public init(cause: KotlinThrowable?)
+
+    public init(message: String?, cause: KotlinThrowable?)
+}
+
+/**
+ * @note annotations
+ *   kotlin.SinceKotlin(version="1.4")
+*/
+open class KotlinCancellationException : KotlinIllegalStateException {
+
+    public init()
+
+    public init(message: String?)
+
+    public init(cause: KotlinThrowable?)
+
+    public init(message: String?, cause: KotlinThrowable?)
+}
+
+public protocol KotlinFunction {
+}
+
+public protocol KotlinSuspendFunction1 : KotlinFunction {
+
+    /**
+     * @note This method converts instances of CancellationException to errors.
+     * Other uncaught Kotlin exceptions are fatal.
+    */
+    func invoke(p1: Any?, completionHandler: @escaping @Sendable (Any?, (any Error)?) -> Void)
+
+    /**
+     * @note This method converts instances of CancellationException to errors.
+     * Other uncaught Kotlin exceptions are fatal.
+    */
+    func invoke(p1: Any?) async throws -> Any?
+}
+
+public class KotlinFloatArray : KotlinBase {
+
+    public convenience init(size: Int32)
+
+    public convenience init(size: Int32, init: @escaping (KotlinInt) -> KotlinFloat)
+
+    open func get(index: Int32) -> Float
+
+    open func iterator() -> KotlinFloatIterator
+
+    open func set(index: Int32, value: Float)
+
+    open var size: Int32 { get }
+}
+
+public class KotlinArray<T> : KotlinBase where T : AnyObject {
+
+    public convenience init(size: Int32, init: @escaping (KotlinInt) -> T?)
+
+    open func get(index: Int32) -> T?
+
+    open func iterator() -> any KotlinIterator
+
+    open func set(index: Int32, value: T?)
+
+    open var size: Int32 { get }
+}
+
+public protocol KotlinIterator {
+
+    func hasNext() -> Bool
+
+    func next() -> Any?
+}
+
+open class KotlinFloatIterator : KotlinBase, KotlinIterator {
+
+    public init()
+
+    open func next() -> KotlinFloat
+
+    open func nextFloat() -> Float
+}
+

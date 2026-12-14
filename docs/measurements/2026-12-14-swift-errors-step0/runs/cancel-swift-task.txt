@@ -1,0 +1,8 @@
+CASE cancel-swift-task START
+task.cancel() at 0.53 s; the task ended at 3.01 s
+the call returned "completed"; Task.isCancelled=true
+kotlin journal:
+  hang: started, job in context=false
+  hang: delay finished normally
+CASE cancel-swift-task DONE
+exit=0

@@ -1,0 +1,13 @@
+CASE place-expectOnly START
+Exception doesn't match @Throws-specified class list and thus isn't propagated from Kotlin to Objective-C/Swift as NSError.
+It is considered unexpected and unhandled instead. Program will be terminated.
+Uncaught Kotlin exception: kotlin.IllegalArgumentException: expectOnly failed
+    at 0   probe-consumer                      0x102d766e7        objc2kotlin_kfun:probe.Opener.Companion#expectOnly#suspend(kotlin.Boolean;kotlin.coroutines.Continuation<kotlin.String>){}kotlin.Any + 583 
+    at 1   probe-consumer                      0x102cc61fb        $s4mainSSyYaKXEfU0_TY0_ + 223 
+    at 2   libswift_Concurrency.dylib          0x1c155c7b7        _ZN5swift34runJobInEstablishedExecutorContextEPNS_3JobENS_17SerialExecutorRefENS_15TaskExecutorRefE + 167 
+    at 3   libswift_Concurrency.dylib          0x1c155e09b        _ZL17swift_job_runImplPN5swift3JobENS_17SerialExecutorRefE + 179 
+    at 4   probe-consumer                      0x102cb753f        main + 127 
+    at 5   dyld                                0x10315434f        dyld-internal + 19 
+    at 6   ???                                 0x103009e7f        0x0 + 4345339519 
+Child process terminated with signal 6: Abort trap
+exit=134

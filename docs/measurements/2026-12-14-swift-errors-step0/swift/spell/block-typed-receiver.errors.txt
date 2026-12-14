@@ -1,0 +1,19 @@
+block-typed-receiver.swift:3:13: error: type 'B' does not conform to protocol 'KotlinSuspendFunction1'
+1 | import Foundation
+2 | import Probe
+3 | final class B: NSObject, KotlinSuspendFunction1 {
+  |             |- error: type 'B' does not conform to protocol 'KotlinSuspendFunction1'
+  |             `- note: add stubs for conformance
+4 |     func invoke(p1: PTransaction) async throws -> String { "" }
+  |          `- note: candidate has non-matching type '(PTransaction) async throws -> String'
+5 | }
+6 | 
+
+<framework dir>/Probe.framework/Headers/Probe.h:495:1: note: protocol requires function 'invoke(p1:completionHandler:)' with type '(Any?, @escaping @Sendable (Any?, (any Error)?) -> Void) -> Void'
+493 |  * Other uncaught Kotlin exceptions are fatal.
+494 | */
+495 | - (void)invokeP1:(id _Nullable)p1 completionHandler:(void (^)(id _Nullable_result, NSError * _Nullable))completionHandler __attribute__((swift_name("invoke(p1:completionHandler:)")));
+    | |- note: protocol requires function 'invoke(p1:completionHandler:)' with type '(Any?, @escaping @Sendable (Any?, (any Error)?) -> Void) -> Void'
+    | `- note: protocol requires function 'invoke(p1:)' with type '(Any?) async throws -> Any?'
+496 | @end
+497 | 

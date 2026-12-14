@@ -1,0 +1,4 @@
+CASE embed-async-swifterror START
+kotlin caught kotlin.native.internal.ObjCErrorException message=The operation couldn’t be completed. (main.ProbeError error 0.)
+CASE embed-async-swifterror DONE
+exit=0

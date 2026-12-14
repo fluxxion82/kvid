@@ -1,0 +1,7 @@
+CASE tx-async-swallow START
+swift block caught and kept: swiftType=NSError domain=KotlinException code=0 kotlinException=ProbeKotlinIllegalStateException "kotlin.IllegalStateException: receiver call failed" sameObjectAsSentinel=false isProbeError=false isSwiftCancellationError=false
+tx-async-swallow: returned block value after keeping the error
+kotlin journal:
+  transaction committed, staged=1
+CASE tx-async-swallow DONE
+exit=0

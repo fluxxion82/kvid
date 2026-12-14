@@ -1,0 +1,4 @@
+CASE round-handler-nserror START
+round-handler-nserror: swift caught swiftType=NSError domain=ProbeSentinel code=42 kotlinException=nil sameObjectAsSentinel=false isProbeError=false isSwiftCancellationError=false
+CASE round-handler-nserror DONE
+exit=0

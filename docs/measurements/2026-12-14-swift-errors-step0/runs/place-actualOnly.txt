@@ -1,0 +1,4 @@
+CASE place-actualOnly START
+place-actualOnly: swift caught swiftType=NSError domain=KotlinException code=0 kotlinException=Probe_kobjcc0 "kotlin.IllegalArgumentException: actualOnly failed" sameObjectAsSentinel=false isProbeError=false isSwiftCancellationError=false
+CASE place-actualOnly DONE
+exit=0

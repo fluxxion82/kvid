@@ -1,0 +1,6 @@
+CASE tx-async-ownerror START
+tx-async-ownerror: swift caught swiftType=NSError domain=ProbeSentinel code=42 kotlinException=nil sameObjectAsSentinel=false isProbeError=false isSwiftCancellationError=false
+kotlin journal:
+  transaction rolled back, staged=1, block threw kotlin.native.internal.ObjCErrorException message=sentinel from Swift
+CASE tx-async-ownerror DONE
+exit=0

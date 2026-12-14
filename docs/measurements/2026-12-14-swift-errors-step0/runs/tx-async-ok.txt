@@ -1,0 +1,6 @@
+CASE tx-async-ok START
+tx-async-ok: returned block value
+kotlin journal:
+  transaction committed, staged=1
+CASE tx-async-ok DONE
+exit=0

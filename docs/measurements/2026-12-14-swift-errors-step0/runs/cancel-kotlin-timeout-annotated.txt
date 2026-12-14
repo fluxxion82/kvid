@@ -1,0 +1,4 @@
+CASE cancel-kotlin-timeout-annotated START
+cancel-kotlin-timeout-annotated: swift caught swiftType=NSError domain=KotlinException code=0 kotlinException=Probe_kobjcc0 "kotlinx.coroutines.TimeoutCancellationException: Timed out waiting for 100 ms" sameObjectAsSentinel=false isProbeError=false isSwiftCancellationError=false
+CASE cancel-kotlin-timeout-annotated DONE
+exit=0

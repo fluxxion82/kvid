@@ -1,0 +1,4 @@
+CASE embed-handler-nserror START
+kotlin caught kotlin.native.internal.ObjCErrorException message=sentinel from Swift
+CASE embed-handler-nserror DONE
+exit=0

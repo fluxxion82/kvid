@@ -1,0 +1,4 @@
+CASE embed-async-ok START
+kotlin received 2 vectors of 3
+CASE embed-async-ok DONE
+exit=0

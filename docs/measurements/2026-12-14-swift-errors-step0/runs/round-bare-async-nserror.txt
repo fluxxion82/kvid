@@ -1,0 +1,4 @@
+CASE round-bare-async-nserror START
+round-bare-async-nserror: swift caught swiftType=NSError domain=ProbeSentinel code=42 kotlinException=nil sameObjectAsSentinel=false isProbeError=false isSwiftCancellationError=false
+CASE round-bare-async-nserror DONE
+exit=0

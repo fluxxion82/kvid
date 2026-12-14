@@ -1,0 +1,4 @@
+CASE embed-handler-ok START
+kotlin received 2 vectors of 3
+CASE embed-handler-ok DONE
+exit=0

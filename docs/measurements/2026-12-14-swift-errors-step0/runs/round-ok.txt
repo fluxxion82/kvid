@@ -1,0 +1,4 @@
+CASE round-ok START
+round-ok: returned 1
+CASE round-ok DONE
+exit=0

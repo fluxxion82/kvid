@@ -1,0 +1,6 @@
+CASE tx-handler-propagate START
+tx-handler-propagate: swift caught swiftType=NSError domain=KotlinException code=0 kotlinException=ProbeKotlinIllegalStateException "kotlin.IllegalStateException: receiver call failed" sameObjectAsSentinel=false isProbeError=false isSwiftCancellationError=false
+kotlin journal:
+  transaction rolled back, staged=1, block threw kotlin.IllegalStateException message=receiver call failed
+CASE tx-handler-propagate DONE
+exit=0

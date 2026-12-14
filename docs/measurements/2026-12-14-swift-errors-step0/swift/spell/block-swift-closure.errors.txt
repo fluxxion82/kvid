@@ -1,0 +1,15 @@
+block-swift-closure.swift:4:51: error: closure passed to parameter of type 'any KotlinSuspendFunction1' that does not accept a closure
+2 | import Probe
+3 | func use() async throws {
+4 |     _ = try await Calls.shared.transaction(block: { (tx: PTransaction) async throws -> Any? in try await tx.put(text: "a") })
+  |                                                   `- error: closure passed to parameter of type 'any KotlinSuspendFunction1' that does not accept a closure
+5 | }
+6 | 
+
+<framework dir>/Probe.framework/Headers/Probe.h:248:1: note: 'transaction(block:)' declared here
+246 |  * Other uncaught Kotlin exceptions are fatal.
+247 | */
+248 | - (void)transactionBlock:(id<ProbeKotlinSuspendFunction1>)block completionHandler:(void (^)(id _Nullable_result, NSError * _Nullable))completionHandler __attribute__((swift_name("transaction(block:completionHandler:)")));
+    | `- note: 'transaction(block:)' declared here
+249 | @end
+250 | 

@@ -1,0 +1,1 @@
+e: src/iosMain/kotlin/probe/Alias.ios.kt:3:33 'actual typealias' to annotation which affects code compilation can lead to incorrect behavior. Instead, use 'kotlin.Throws' annotation directly.

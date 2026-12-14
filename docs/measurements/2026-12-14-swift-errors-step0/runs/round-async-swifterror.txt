@@ -1,0 +1,4 @@
+CASE round-async-swifterror START
+round-async-swifterror: swift caught swiftType=ProbeError domain=main.ProbeError code=0 kotlinException=nil sameObjectAsSentinel=false isProbeError=true isSwiftCancellationError=false
+CASE round-async-swifterror DONE
+exit=0

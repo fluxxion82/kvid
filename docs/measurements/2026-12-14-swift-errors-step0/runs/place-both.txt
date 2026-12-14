@@ -1,0 +1,4 @@
+CASE place-both START
+place-both: swift caught swiftType=NSError domain=KotlinException code=0 kotlinException=Probe_kobjcc0 "kotlin.IllegalArgumentException: both failed" sameObjectAsSentinel=false isProbeError=false isSwiftCancellationError=false
+CASE place-both DONE
+exit=0

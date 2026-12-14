@@ -1,0 +1,7 @@
+embedder-struct.swift:3:8: error: non-class type 'E' cannot conform to class protocol 'PEmbedder'
+1 | import Foundation
+2 | import Probe
+3 | struct E: PEmbedder {
+  |        `- error: non-class type 'E' cannot conform to class protocol 'PEmbedder'
+4 |     func embed(texts: [String]) async throws -> [KotlinFloatArray] { [] }
+5 | }

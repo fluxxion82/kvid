@@ -1,0 +1,4 @@
+CASE place-control START
+place-control: returned neither
+CASE place-control DONE
+exit=0
