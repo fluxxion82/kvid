@@ -56,6 +56,7 @@ interface Embedder {
     val spec: EmbeddingSpec
 
     /** One vector of [EmbeddingSpec.dimensions] finite values per text, in the same order. */
+    @Throws(Exception::class)
     suspend fun embed(texts: List<String>): List<FloatArray>
 }
 

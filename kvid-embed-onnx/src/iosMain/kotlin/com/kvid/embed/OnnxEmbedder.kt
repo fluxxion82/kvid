@@ -56,6 +56,7 @@ actual class OnnxEmbedder private constructor(
     actual override fun close() = backend.close()
 
     actual companion object {
+        @Throws(Exception::class)
         actual suspend fun open(modelPath: String, vocabPath: String, model: BertEmbeddingModel, options: OnnxOptions): OnnxEmbedder =
             openOnnxEmbedder(modelPath, vocabPath, model, options, timings = null)
 

@@ -26,6 +26,7 @@ class MemoryStore(
     /**
      * Add messages to the store
      */
+    @Throws(Exception::class)
     suspend fun addMessages(messages: List<Message>): Result<Unit> {
         return try {
             for (message in messages) {
@@ -42,6 +43,7 @@ class MemoryStore(
     /**
      * Add a single message
      */
+    @Throws(Exception::class)
     suspend fun addMessage(message: Message): Result<Int> {
         return try {
             val textChunks = chunker.chunk(message.content)
@@ -83,6 +85,7 @@ class MemoryStore(
     /**
      * Search for similar messages
      */
+    @Throws(Exception::class)
     suspend fun search(query: String, topK: Int = 5): Result<List<SearchResult>> {
         return try {
             val queryEmbedding = embedModel.embed(query)
@@ -140,6 +143,7 @@ class MemoryStore(
     /**
      * Clear all data
      */
+    @Throws(Exception::class)
     suspend fun clear(): Result<Unit> {
         return try {
             chunks.clear()

@@ -21,6 +21,7 @@ class MemoryEncoder(
     /**
      * Add messages to be encoded
      */
+    @Throws(Exception::class)
     suspend fun addMessages(messages: List<String>): Result<Unit> = withContext(Dispatchers.Default) {
         try {
             for (message in messages) {
@@ -37,6 +38,7 @@ class MemoryEncoder(
     /**
      * Add a single message
      */
+    @Throws(Exception::class)
     suspend fun addMessage(message: String): Result<Unit> = withContext(Dispatchers.Default) {
         try {
             val textChunks = chunker.chunk(message)
@@ -53,6 +55,7 @@ class MemoryEncoder(
      * Build the video file with all added messages
      */
     @OptIn(ExperimentalTime::class)
+    @Throws(Exception::class)
     suspend fun buildVideo(
         outputPath: String,
         params: VideoEncodingParams = VideoEncodingParams()

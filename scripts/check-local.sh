@@ -125,6 +125,8 @@ part_python() {
   "$PY" --version
   "$PY" -m pip install --quiet --disable-pip-version-check -r "$SCRIPTS/requirements.txt"
   "$PY" -I -c 'import numpy, onnxruntime, tokenizers; print("numpy", numpy.__version__, "onnxruntime", onnxruntime.__version__, "tokenizers", tokenizers.__version__)'
+  # The scripts' own unit tests (the Swift API inventory check).
+  "$PY" -I -W error::ResourceWarning -m unittest discover -s "$ROOT/scripts" -p 'test_*.py'
 }
 
 part_fixtures() {
@@ -345,6 +347,18 @@ part_ios_framework() {
     [ "$total" -gt 0 ] || { echo "nm found no symbols in $slice"; exit 1; }
   done
   bash kvid-embed-onnx-ios-framework/swift-check/check.sh "$release/KvidEmbed.xcframework" "$EMBEDDING_FIXTURE" "$PY"
+  # The Swift error contract (planning: docs/plans/swift-errors.md): every member of each framework's
+  # supported surface has a recorded disposition, in both slices; then the failing calls, each in its own
+  # process, must reach Swift's catch. Stage 1 leaves plain members undecided.
+  local xcf name header
+  for xcf in "$core" "$release/KvidEmbed.xcframework"; do
+    name="$(basename "$xcf" .xcframework)"
+    for header in "$xcf"/ios-*/"$name.framework/Headers/$name.h"; do
+      "$PY" -I scripts/swift_api_inventory.py check "$header" "swift-api/$name.tsv" --allow-undecided
+    done
+  done
+  bash kvid-embed-onnx-ios-framework/swift-check/errors.sh "$core"
+  bash kvid-embed-onnx-ios-framework/swift-check/errors.sh "$release/KvidEmbed.xcframework" "$EMBEDDING_FIXTURE"
 }
 
 # Sets ANDROID_SERIAL to the selected device, or skips the part. Also records the device in $OUT/android-device.txt.

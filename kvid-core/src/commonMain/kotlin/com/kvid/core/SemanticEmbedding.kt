@@ -11,11 +11,13 @@ interface SemanticEmbedding {
      * @param text Input text to embed
      * @return Embedding vector (float array)
      */
+    @Throws(Exception::class)
     suspend fun embed(text: String): FloatArray
 
     /**
      * Batch embed multiple texts
      */
+    @Throws(Exception::class)
     suspend fun embedBatch(texts: List<String>): List<FloatArray>
 
     /**
@@ -41,21 +43,25 @@ interface VectorIndex {
     /**
      * Add vector to index
      */
+    @Throws(Exception::class)
     suspend fun add(id: Int, vector: FloatArray): Result<Unit>
 
     /**
      * Add batch of vectors
      */
+    @Throws(Exception::class)
     suspend fun addBatch(vectors: Map<Int, FloatArray>): Result<Unit>
 
     /**
      * Search for similar vectors
      */
+    @Throws(Exception::class)
     suspend fun search(queryVector: FloatArray, topK: Int = 5): List<VectorSearchResult>
 
     /**
      * Get vector by ID
      */
+    @Throws(Exception::class)
     suspend fun getVector(id: Int): FloatArray?
 
     /**
@@ -66,16 +72,19 @@ interface VectorIndex {
     /**
      * Persist index to storage
      */
+    @Throws(Exception::class)
     suspend fun save(path: String): Result<Unit>
 
     /**
      * Load index from storage
      */
+    @Throws(Exception::class)
     suspend fun load(path: String): Result<Unit>
 
     /**
      * Clear all vectors
      */
+    @Throws(Exception::class)
     suspend fun clear(): Result<Unit>
 }
 

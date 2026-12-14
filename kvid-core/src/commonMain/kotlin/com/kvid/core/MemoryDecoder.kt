@@ -9,6 +9,7 @@ interface VideoDecoder {
     /**
      * Extract frames from video file
      */
+    @Throws(Exception::class)
     suspend fun extractFrames(
         videoPath: String,
         frameIndices: List<Int>? = null
@@ -17,6 +18,7 @@ interface VideoDecoder {
     /**
      * Get video metadata
      */
+    @Throws(Exception::class)
     suspend fun getVideoInfo(videoPath: String): Result<VideoInfo>
 }
 
@@ -64,11 +66,13 @@ interface QRCodeDecoder {
     /**
      * Decode QR code from frame data
      */
+    @Throws(Exception::class)
     suspend fun decodeQRCode(frameData: DecodedFrame): Result<String>
 
     /**
      * Batch decode multiple frames
      */
+    @Throws(Exception::class)
     suspend fun decodeBatch(frames: List<DecodedFrame>): List<Result<String>>
 }
 
@@ -82,6 +86,7 @@ class MemoryDecoder(
     /**
      * Retrieve messages from video file
      */
+    @Throws(Exception::class)
     suspend fun retrieve(videoPath: String): Result<List<String>> {
         try {
             val videoInfo = videoDecoder.getVideoInfo(videoPath)
@@ -104,6 +109,7 @@ class MemoryDecoder(
     /**
      * Retrieve specific frames by indices
      */
+    @Throws(Exception::class)
     suspend fun retrieveFrames(
         videoPath: String,
         frameIndices: List<Int>
@@ -126,6 +132,7 @@ class MemoryDecoder(
     /**
      * Get video information without decoding
      */
+    @Throws(Exception::class)
     suspend fun getVideoInfo(videoPath: String): Result<VideoInfo> {
         return videoDecoder.getVideoInfo(videoPath)
     }

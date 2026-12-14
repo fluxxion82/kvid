@@ -121,6 +121,26 @@ commonMain.dependencies { implementation("com.sterlingalbury:kvid-core:0.1.0") }
 
 Kotlin's export has no default arguments, so Swift passes the model and options: `try await OnnxEmbedder.companion.open(modelPath:vocabPath:model: BertEmbeddingModel.companion.BGE_SMALL_EN_V1_5, options: OnnxOptions(intraOpThreads: nil, maxBatchSize: 4, sortByLength: true, cpuMemoryArena: true, memoryPattern: true))`. CI links `kvid-embed-onnx-ios-framework/swift-check/main.swift` against a copy of the framework for the simulator and the device, checks the deployment target and the link map, and runs it on a simulator (`scripts/check-local.sh --only ios-framework`).
 
+**Errors in Swift.** Every `async` method of the library throws its failures to Swift: a `do`/`catch` receives them, and the process keeps running. The error is an `NSError` in the domain `KotlinException` that carries the Kotlin exception. Cast it to `KvidException` and read its `code`:
+
+```swift
+do {
+    _ = try await store.update(id: id, text: text, options: options)
+} catch {
+    if let failure = (error as NSError).kotlinException as? KvidException {
+        print(failure.code)            // "KV_NOT_FOUND", "KV_LOCKED", "KV_CLOSED", ...
+    }
+}
+```
+
+- **What is covered:** the `async` methods of the library's own types, in `KvidCore` and `KvidEmbed`. CI makes failing calls from Swift, each in its own process, and checks the generated header against `swift-api/*.tsv`, which lists every exported member.
+- **Embedder errors** arrive the same way but have no type of their own yet: a missing model file is Kotlin's `IllegalArgumentException`, which has no Swift name.
+- **An `Embedder` written in Swift** may throw. `indexVectors`, `findSimilar` and `findHybrid` pass its error back unchanged, and the failing batch stores nothing.
+- **A transaction block** is a class conforming to `KotlinSuspendFunction1`. Let an error from the transaction's methods leave the block, so that kvid rolls back; a block that catches it and returns makes kvid commit.
+- **Not covered yet:** methods that are not `async`, initializers and properties have no error channel, so an exception from one of them still ends the process. That includes initializers that validate their arguments, such as `Limits`. Types of the Kotlin runtime that the frameworks also export (arrays, iterators) are outside the guarantee.
+- **Cancellation:** cancelling a Swift `Task` does not cancel the Kotlin call it awaits; the call runs to completion. A cancellation raised inside Kotlin arrives in `catch` as a `KotlinException` error, not as Swift's `CancellationError`.
+- **Java:** the same declarations add `throws Exception` to the suspend methods as Java sees them. Kotlin callers are unaffected.
+
 The Maven group is `com.sterlingalbury`; the Kotlin packages stay `com.kvid.*`. Before a Maven Central release, the namespace must be verified through Central's DNS TXT record for `sterlingalbury.com`, and publications must be signed.
 
 ## Experimental APIs and migration

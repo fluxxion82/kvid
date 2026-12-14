@@ -87,6 +87,7 @@ class Kvid private constructor(
         private val driver = BundledSQLiteDriver()
 
         /** Creates a new store. Fails with [KvidException.AlreadyExists] if the path exists. */
+        @Throws(Exception::class)
         suspend fun create(path: String, options: StoreOptions = StoreOptions()): Kvid = acquireHandle {
             val canonical = canonicalize(path, mustExist = false)
             if (SystemFileSystem.exists(Path(canonical))) throw KvidException.AlreadyExists("store already exists: $canonical")
@@ -118,6 +119,7 @@ class Kvid private constructor(
         }
 
         /** Opens an existing store for reading and writing. One writable handle per path per process. */
+        @Throws(Exception::class)
         suspend fun open(path: String, options: StoreOptions = StoreOptions()): Kvid = acquireHandle {
             val canonical = canonicalize(path, mustExist = true)
             OpenRegistry.acquire(canonical)
@@ -141,6 +143,7 @@ class Kvid private constructor(
         }
 
         /** Opens a store read-only. Sees committed state only; writes raise [KvidException.ReadOnly]. */
+        @Throws(Exception::class)
         suspend fun openReadOnly(path: String, options: StoreOptions = StoreOptions()): Kvid = acquireHandle {
             val canonical = canonicalize(path, mustExist = true)
             val conn = SqliteErrors.guard("open $canonical") { driver.open(canonical, SQLITE_OPEN_READONLY) }
@@ -257,6 +260,7 @@ class Kvid private constructor(
      * releases resources. Not cancellable once called, so a cancelled owner cannot leave the handle open
      * and its path reserved; idempotent.
      */
+    @Throws(Exception::class)
     suspend fun close() {
         rejectInsideTransaction("close")
         withContext(NonCancellable) {
@@ -276,24 +280,34 @@ class Kvid private constructor(
 
     // ------------------------------------------------------------------ auto-commit operations
 
+    @Throws(Exception::class)
     suspend fun put(text: String, options: PutOptions = PutOptions()): DocumentId = transaction { put(text, options) }
     /** Creates a new version with exactly the supplied fields; nothing is inherited from the previous version. */
+    @Throws(Exception::class)
     suspend fun update(id: DocumentId, text: String, options: PutOptions = PutOptions()): VersionId = transaction { update(id, text, options) }
+    @Throws(Exception::class)
     suspend fun delete(id: DocumentId): VersionId = transaction { delete(id) }
 
+    @Throws(Exception::class)
     suspend fun get(id: DocumentId, asOfSeq: Long? = null): Document? = read { Ops.get(conn, limits, id, asOfSeq) }
+    @Throws(Exception::class)
     suspend fun history(id: DocumentId): List<Version> = read { Ops.history(conn, limits, id) }
+    @Throws(Exception::class)
     suspend fun list(options: ListOptions = ListOptions()): Page<Document> = read { Ops.list(conn, limits, options) }
+    @Throws(Exception::class)
     suspend fun find(query: String, options: FindOptions = FindOptions()): Page<Hit> = read { Ops.find(conn, limits, query, options) }
     /** Tags of live current versions, most used first, ties by tag; at most [limit], capped by [Limits.pageSize]. */
+    @Throws(Exception::class)
     suspend fun tagCounts(limit: Int = 100): List<TagCount> = read { Ops.tagCounts(conn, limits, limit) }
 
     // ------------------------------------------------------------------ vectors (optional)
 
     /** The spec recorded with the store's vectors, or null before any vector was indexed. */
+    @Throws(Exception::class)
     suspend fun embeddingSpec(): EmbeddingSpec? = read { Ops.embeddingSpec(conn) }
 
     /** The recorded spec and how many live documents have, or still lack, a vector. */
+    @Throws(Exception::class)
     suspend fun vectorStatus(): VectorStatus = read { Ops.vectorStatus(conn) }
 
     /**
@@ -306,6 +320,7 @@ class Kvid private constructor(
      * [KvidException.EmbeddingMismatch] before anything is written. Vectors are derived data: deleting
      * them never loses documents, and lexical search never depends on them.
      */
+    @Throws(Exception::class)
     suspend fun indexVectors(embedder: Embedder, batchSize: Int = 32, maxDocuments: Int = Int.MAX_VALUE): VectorIndexReport {
         require(batchSize in 1..MAX_EMBED_BATCH) { "batchSize must be within 1..$MAX_EMBED_BATCH" }
         require(maxDocuments >= 0) { "maxDocuments must not be negative" }
@@ -326,6 +341,7 @@ class Kvid private constructor(
     }
 
     /** Deletes every vector and the recorded spec, so a different embedding model can be indexed. */
+    @Throws(Exception::class)
     suspend fun resetVectors() {
         if (readOnly) throw KvidException.ReadOnly("store opened read-only: $path")
         maintenanceWrite { Ops.resetVectors(conn) }
@@ -337,6 +353,7 @@ class Kvid private constructor(
      * Returns an empty page while the store has no vectors; raises [KvidException.EmbeddingMismatch] if
      * the embedder's spec differs from the recorded one. [Hit.snippet] is null.
      */
+    @Throws(Exception::class)
     suspend fun findSimilar(query: String, embedder: Embedder, options: SimilarOptions = SimilarOptions()): Page<Hit> {
         if (query.encodeToByteArray().size > limits.queryBytes) throw KvidException.LimitExceeded("query exceeds ${limits.queryBytes} bytes")
         val text = normalizeNfc(query)
@@ -347,6 +364,7 @@ class Kvid private constructor(
     }
 
     /** As [findSimilar] with a query vector the caller already has, produced by a model with [spec]. */
+    @Throws(Exception::class)
     suspend fun findSimilar(vector: FloatArray, spec: EmbeddingSpec, options: SimilarOptions = SimilarOptions()): Page<Hit> {
         val identity = "vector:" + Float32Blob.encode(vector).joinToString("") { (it.toInt() and 255).toString(16).padStart(2, '0') }
         return read { Ops.findSimilar(conn, limits, spec, vector, identity, options) }
@@ -358,6 +376,7 @@ class Kvid private constructor(
      * applied to both. [Hit.score] is the fused score and [Hit.snippet] comes from the lexical match when
      * there is one. Until the store has vectors, results follow the lexical ranking alone.
      */
+    @Throws(Exception::class)
     suspend fun findHybrid(
         query: String, embedder: Embedder, options: FindOptions = FindOptions(), fusion: FusionOptions = FusionOptions()
     ): Page<Hit> {
@@ -389,6 +408,7 @@ class Kvid private constructor(
             }
         }
     }
+    @Throws(Exception::class)
     suspend fun stats(): StoreStats = read { Ops.stats(conn, meta) }
 
     private val limits get() = options.limits
@@ -408,6 +428,7 @@ class Kvid private constructor(
      * cancellation, rolls back and propagates. The receiver must not escape the block or be shared
      * with other coroutines. Nested [Transaction.transaction] calls use savepoints.
      */
+    @Throws(Exception::class)
     suspend fun <T> transaction(block: suspend Transaction.() -> T): T {
         rejectInsideTransaction("transaction")
         if (readOnly) throw KvidException.ReadOnly("store opened read-only: $path")
@@ -529,9 +550,11 @@ class Kvid private constructor(
     // ------------------------------------------------------------------ maintenance
 
     /** Full integrity and invariant check (contract, section 4). */
+    @Throws(Exception::class)
     suspend fun verify(): VerifyReport = read { Ops.verify(conn, readOnly) }
 
     /** Rebuilds the current-version projection and its full-text index from the authoritative versions. */
+    @Throws(Exception::class)
     suspend fun rebuildIndex() {
         rejectInsideTransaction("rebuildIndex")
         if (readOnly) throw KvidException.ReadOnly("store opened read-only: $path")
@@ -555,6 +578,7 @@ class Kvid private constructor(
      * superseded versions are removed, the history floor rises to the current commit sequence, and all
      * cursors expire. A failure during the physical shrink does not undo committed retention.
      */
+    @Throws(Exception::class)
     suspend fun vacuum(retention: Retention = Retention.KEEP_ALL) {
         rejectInsideTransaction("vacuum")
         if (readOnly) throw KvidException.ReadOnly("store opened read-only: $path")
@@ -583,6 +607,7 @@ class Kvid private constructor(
      * The copy is produced through a fresh read-only connection into a temporary file next to the
      * destination, validated, synced, and then atomically renamed into place (contract, section 2).
      */
+    @Throws(Exception::class)
     suspend fun snapshot(destination: String) {
         rejectInsideTransaction("snapshot")
         gate.withLock {
@@ -625,6 +650,7 @@ class Kvid private constructor(
     }
 
     /** Exports every retained version as JSON Lines, oldest first, for inspection and recovery. */
+    @Throws(Exception::class)
     suspend fun exportJsonLines(destination: String) {
         rejectInsideTransaction("exportJsonLines")
         gate.withLock {
@@ -647,6 +673,7 @@ class Kvid private constructor(
      * event times, titles, metadata, uris and tags. Superseded and tombstoned versions are skipped.
      * Returns the number of documents created. Everything is imported in one transaction.
      */
+    @Throws(Exception::class)
     suspend fun importJsonLines(source: String): Int {
         val records = withContext(ioDispatcher) {
             val src = Path(source)
@@ -704,6 +731,7 @@ class Kvid private constructor(
  * Runs [block] with this store and closes it afterwards, including when [block] throws or the calling
  * coroutine is cancelled.
  */
+@Throws(Exception::class)
 suspend inline fun <T> Kvid.use(block: (Kvid) -> T): T {
     try {
         return block(this)
@@ -714,15 +742,24 @@ suspend inline fun <T> Kvid.use(block: (Kvid) -> T): T {
 
 /** Operations available inside a [Kvid.transaction] block. Reads see the block's staged writes. */
 interface Transaction {
+    @Throws(Exception::class)
     suspend fun put(text: String, options: PutOptions = PutOptions()): DocumentId
+    @Throws(Exception::class)
     suspend fun update(id: DocumentId, text: String, options: PutOptions = PutOptions()): VersionId
+    @Throws(Exception::class)
     suspend fun delete(id: DocumentId): VersionId
+    @Throws(Exception::class)
     suspend fun get(id: DocumentId, asOfSeq: Long? = null): Document?
+    @Throws(Exception::class)
     suspend fun history(id: DocumentId): List<Version>
+    @Throws(Exception::class)
     suspend fun list(options: ListOptions = ListOptions()): Page<Document>
+    @Throws(Exception::class)
     suspend fun find(query: String, options: FindOptions = FindOptions()): Page<Hit>
+    @Throws(Exception::class)
     suspend fun tagCounts(limit: Int = 100): List<TagCount>
     /** Nested scope backed by a savepoint: its failure rolls back only its own work. */
+    @Throws(Exception::class)
     suspend fun <T> transaction(block: suspend Transaction.() -> T): T
 }
 
