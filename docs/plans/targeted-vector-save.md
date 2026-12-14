@@ -205,3 +205,28 @@ The owner gave the go-ahead for step 1 on December 14. Records and tables: [docs
 - **The residual** is at most 0.04 ms at p50, so the marks account for the call.
 - **Overhead of the marks:** none above the run-to-run variation in three pairs at 5,000 notes.
 - **Checker:** with `marks=on` it requires the part series, checks that they add up to each edit's save time, and recomputes their percentiles. Lines without marks are checked as before.
+
+## Step 1 on the phone, and the decision it leaves (December 14, cloud session)
+
+Records: [pixel4xl/README.md](../measurements/2026-12-14-targeted-save-step1/pixel4xl/README.md), by the local session. One smoke run with marks on the Pixel 4 XL, 5,000 notes, 256 tokens, 200 edits. The cloud session recomputed the split from the raw samples; it agrees. The iOS build of `49d34fc` passed the local check on the Mac, which CI could not run.
+
+- **The split, p50 / p95 per edit:**
+
+  | Part | All 200 edits | 1 to 64 tokens (111) | 65 to 128 (26) | 129 to 256 (63) |
+  |---|---|---|---|---|
+  | `edit_save` | 138.1 / 383.2 ms | 97.6 / 165.3 | 178.3 / 242.6 | 315.3 / 461.6 |
+  | Embedding | 95.0 / 333.0 ms | 54.6 / 117.1 | 123.8 / 218.5 | 270.8 / 425.8 |
+  | Lookup + status count | 19.5 / 35.0 ms | | | |
+  | Vector write | 12.6 / 48.2 ms | 12.9 / 48.2 | 11.1 / 47.7 | 12.3 / 51.3 |
+  | `edit_save` without lookup and status | 116.2 / 366.7 ms | 77.1 / 139.4 | 161.5 / 227.0 | 294.4 / 436.7 |
+
+- **What a targeted save would remove on this phone:** the lookup and the status count, about 20 ms per edit at the median at 5,000 notes. That is 11% of all save time in this run. Embedding is 76% and the vector write 12%.
+- **It would not bring any length bucket under 200 ms.** For notes of 65 to 128 tokens the embedding alone has a p95 of 218.5 ms in this run. Edits over 200 ms would fall from 69 to 64 of 200.
+- **It grows with the store.** On the JVM the two parts grew about fivefold from 5,000 to 20,000 notes. If the phone scales the same way, they would cost roughly 100 ms per edit at 20,000 notes. That is an extrapolation, not a measurement.
+- **Overhead of the marks on the phone: not settled.** The run with marks has an `edit_save` p50 of 138.1 ms and the run without 123.7 ms, but the run without started hot and one pair cannot say.
+
+### Recommendation for the owner's decision
+
+- **Build `indexVersions` (steps 2 and 3).** It embeds the note the app wrote, and its cost does not grow with the store. Both hold whatever the phone figure is.
+- **Skip the replicated phone comparison of step 4.** The smoke split already gives the size of the gain at 5,000 notes, about 20 ms per edit, and no decision depends on knowing it more exactly. In its place: the JVM criterion, and one phone smoke run on the targeted path to confirm that the lookup and the count are gone.
+- **For the 200 ms edit target:** on this phone the embedding is what misses it. The store-side change helps every edit a little and long-lived stores more. It does not change which note lengths meet the target.

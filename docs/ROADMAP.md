@@ -452,6 +452,13 @@ At this size exact search is well within interactive latency on every target, so
   - whether a Pixel 8 campaign is made;
   - the time-of-day reruns (a draft plan exists).
 
+**Targeted vector save, step 1 (December 14).** Marks inside the real `indexVectors` call split an edit into its parts ([JVM](measurements/2026-12-14-targeted-save-step1/README.md), [Pixel 4 XL smoke](measurements/2026-12-14-targeted-save-step1/pixel4xl/README.md), [plan](plans/targeted-vector-save.md)).
+- **Only the lookup and the status count grow with the store.** On the Pixel 4 XL at 5,000 notes they take about 20 ms of a 138 ms save (one smoke run); embedding is 76% of save time.
+- **A targeted save would not bring any note length under 200 ms** on this phone. It makes the save independent of the store's size.
+- **Open for the owner:** build `indexVersions` and skip the replicated phone comparison (the cloud session's recommendation).
+
+**Swift error check (December 14).** Errors from the library do not reach Swift's `catch`: three failing calls ended the process on the simulator, because no function declares what it throws ([record](measurements/2026-12-14-swift-error-check/README.md)). A plan for the fix is [swift-errors.md](plans/swift-errors.md); it waits for Codex's review and the owner's go-ahead.
+
 Next steps (ADR 0002 accepted; the tokenizer and the JVM/Android embedder are done and reviewed, October 25). Merging `phase-5-onnx-embedder` waits for the local agent's sign-off on `0d85781` (owner, October 25). Then two tracks run in parallel. The [mobile indexing study](plans/mobile-indexing.md) is reviewed by Codex first, then the cloud session measures quality and JVM speed and the local agent measures devices. [iOS through cinterop](plans/ios-embedder.md) is planned and implemented by the local agent; then iOS through cinterop; then an evaluation corpus to measure semantic and hybrid retrieval and tune fusion; then semantic search in the sample.
 
 **Exit criterion:** semantic retrieval improves a representative evaluation corpus and has explicit model compatibility and resource costs.
