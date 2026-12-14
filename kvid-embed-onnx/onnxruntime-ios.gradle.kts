@@ -10,6 +10,8 @@
 //   worktrees. Download (the pinned URL, then the mirrors in runtime-pins.json, 4 attempts with backoff each;
 //   the pinned SHA-256 decides whatever the source), extraction and thinning run under a cross-process lock
 //   in that directory; the tree is built in a temporary directory and renamed into place atomically.
+//   A mirror is an asset of a release of this repository; when the pinned archive changes, upload the new
+//   one there and update the entry, or remove it.
 //
 // verifyOnnxRuntimeIos (never up-to-date, never cached) checks the SHA-256 of the ZIP and of every
 // produced file against the pins on every build, also when the producer was up-to-date or restored from
