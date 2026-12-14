@@ -3,8 +3,9 @@
 queue5.sh with the same mock. No phone is used. Run: python3 -I driver/test_fg.py
 
 The package names in the mock logs are invented. The line layouts follow `logcat -b events -v epoch` and
-`dumpsys activity activities` as Android documents them; they have not yet been compared with a dump from
-the phone by this test.
+`dumpsys activity activities`. On December 13 the parser was compared with real dumps from the Pixel 4 XL
+(Android 13): the entry layout is the one used here, with one difference that the mock now has too, a
+closing brace after the activity name in the topResumedActivity record.
 """
 import os
 import subprocess
@@ -31,8 +32,8 @@ def log(*lines):
 
 
 def top(pkg):
-    return ("  Display #0\n    topResumedActivity=ActivityRecord{a1b2c3 u0 %s/.Main t12}\n"
-            "    ResumedActivity: ActivityRecord{a1b2c3 u0 %s/.Main t12}\n" % (pkg, pkg))
+    return ("  Display #0\n    topResumedActivity=ActivityRecord{a1b2c3 u0 %s/.Main} t12}\n"
+            "  ResumedActivity: ActivityRecord{a1b2c3 u0 %s/.Main} t12}\n" % (pkg, pkg))
 
 
 class Events(unittest.TestCase):
@@ -143,7 +144,7 @@ case "$*" in
     r="$D/activity.$c.rc"; [ -e "$r" ] || r="$D/activity.rc"; exit $(cat "$r" 2>/dev/null || echo 0);;
   "logcat -b events -d -v epoch") cat "$D/events.txt"; exit $(rc events.rc);;
   "logcat -c") ;;
-  "get-state") echo device;;
+  "get-state") echo device; exit $(rc get-state.rc);;
   "logcat -d -s System.out") cat "$D/system-out.txt";;
   shell\ am\ instrument*) echo "OK (1 test)";;
   *"dumpsys battery"*)
@@ -212,6 +213,12 @@ class WithMockAdb(unittest.TestCase):
     def test_fg_events_when_the_dump_ends_unsuccessfully(self):
         # a partial dump with nothing wrong in the part that arrived: the earlier check printed 0
         self.put("events.rc", "1\n")
+        self.assertEqual(self.sh("fg.sh", str(BASE + 10000), str(BASE + 20000)).stdout.strip(), "unknown")
+
+    def test_fg_when_the_phone_is_not_attached(self):
+        # adb logcat would wait without end; fg.sh asks for the phone's state first
+        self.put("get-state.rc", "1\n")
+        self.assertEqual(self.sh("fg.sh").stdout.strip(), "unknown")
         self.assertEqual(self.sh("fg.sh", str(BASE + 10000), str(BASE + 20000)).stdout.strip(), "unknown")
 
     def test_fg_with_one_argument(self):
