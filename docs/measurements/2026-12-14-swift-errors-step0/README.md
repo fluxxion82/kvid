@@ -117,6 +117,21 @@ Source: `probe/src/commonMain/kotlin/probe/Cancel.kt`. `hang` suspends in `delay
 - **The coroutine the bridge starts has no `Job` in its context** (`hang` records this), so there is nothing a Swift cancellation could cancel.
 - **A Kotlin cancellation is not Swift's `CancellationError`.** `error is CancellationError` is false in all three cases.
 
+## Baseline headers for step 1
+
+For the plan's step 1 (the baseline inventory), both frameworks were built from `main` at `173a9a9`, the plan's base, with a clean tree: `./gradlew :kvid-embed-onnx-ios-framework:assembleKvidEmbedReleaseXCFramework :kvid-core:assembleKvidCoreReleaseXCFramework`, build successful. The generated headers and their Swift views are in [baseline-headers/](baseline-headers/), for the inventory script to be written and tried against.
+
+| Framework | Header | Completion handlers | Notes ending "are fatal" | `error:` parameters | `async throws` in the Swift view |
+|---|---|---|---|---|---|
+| KvidCore | 4,621 lines | 89 | 89 | 0 | 89 |
+| KvidEmbed | 4,875 lines | 91 | 91 | 0 | 91 |
+
+- **The device and simulator slices have byte-identical headers** in each framework, so one copy of each is committed; `baseline-headers/sha256.txt` has their hashes.
+- **No plain function throws in the Swift view** of either framework.
+- **These headers have no study marks.** Against the headers built at `49d34fc` each differs by 19 lines, all of them the `VectorIndexMarks` protocol and the `vectorIndexMarks` property.
+- The Swift views are from `swift-synthesize-interface` for the simulator slice, as in the Swift error check.
+- No inventory was made here; the inventory script is the cloud session's.
+
 ## Not shown
 
 - **This is a probe framework, not kvid.** It shows what the compiler and the bridge do with these shapes. It does not show that kvid's own code lets a forwarded Swift error pass unchanged, for example through `indexVectors`.
