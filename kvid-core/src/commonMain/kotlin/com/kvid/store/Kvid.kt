@@ -306,23 +306,47 @@ class Kvid private constructor(
      * [KvidException.EmbeddingMismatch] before anything is written. Vectors are derived data: deleting
      * them never loses documents, and lexical search never depends on them.
      */
+    @OptIn(KvidMeasurementApi::class)
     suspend fun indexVectors(embedder: Embedder, batchSize: Int = 32, maxDocuments: Int = Int.MAX_VALUE): VectorIndexReport {
         require(batchSize in 1..MAX_EMBED_BATCH) { "batchSize must be within 1..$MAX_EMBED_BATCH" }
         require(maxDocuments >= 0) { "maxDocuments must not be negative" }
         rejectInsideTransaction("indexVectors")
         if (readOnly) throw KvidException.ReadOnly("store opened read-only: $path")
         val spec = embedder.spec
-        Ops.requireSpec(read { Ops.embeddingSpec(conn) }, spec)
+        val marks = vectorIndexMarks
+        Ops.requireSpec(marked(marks, "spec") { read { Ops.embeddingSpec(conn) } }, spec)
         var embedded = 0
         while (embedded < maxDocuments) {
-            val batch = read { Ops.pendingInputs(conn, minOf(batchSize, maxDocuments - embedded)) }
+            val batch = marked(marks, "lookup") { read { Ops.pendingInputs(conn, minOf(batchSize, maxDocuments - embedded)) } }
             if (batch.isEmpty()) break
-            val vectors = embedder.embed(batch.map { it.second })
+            val inputs = batch.map { it.second }
+            val vectors = marked(marks, "embed") { embedder.embed(inputs) }
             if (vectors.size != batch.size) throw KvidException.InvalidVector("the embedder returned ${vectors.size} vectors for ${batch.size} texts")
             val prepared = batch.mapIndexed { i, (versionId, _) -> versionId to VectorCodec.prepare(spec, vectors[i], "the vector for version $versionId") }
-            embedded += maintenanceWrite { Ops.storeVectors(conn, spec, prepared) }
+            embedded += marked(marks, "write") { maintenanceWrite { Ops.storeVectors(conn, spec, prepared) } }
         }
-        return VectorIndexReport(embedded, read { Ops.vectorStatus(conn).pending })
+        return VectorIndexReport(embedded, marked(marks, "status") { read { Ops.vectorStatus(conn).pending } })
+    }
+
+    /**
+     * Study branch only (planning: docs/plans/targeted-vector-save.md, step 1); never merged to main. When
+     * set, [indexVectors] reports how long each of its parts took: `spec` (the recorded spec's read),
+     * `lookup` (finding the pending versions), `embed` (the embedder's call), `write` (the vector write
+     * transaction) and `status` (the final count). Each span includes waiting for the store gate. Set and
+     * cleared by the coroutine that calls [indexVectors]; null (the default) adds one null check per part.
+     */
+    @KvidMeasurementApi
+    var vectorIndexMarks: VectorIndexMarks? = null
+
+    @OptIn(KvidMeasurementApi::class)
+    private inline fun <T> marked(marks: VectorIndexMarks?, part: String, block: () -> T): T {
+        if (marks == null) return block()
+        val start = kotlin.time.TimeSource.Monotonic.markNow()
+        try {
+            return block()
+        } finally {
+            marks.mark(part, start.elapsedNow().inWholeNanoseconds)
+        }
     }
 
     /** Deletes every vector and the recorded spec, so a different embedding model can be indexed. */

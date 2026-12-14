@@ -62,6 +62,16 @@ interface Embedder {
 /** The store's vector state: the recorded spec, and how many live documents have or lack a vector. */
 data class VectorStatus(val spec: EmbeddingSpec?, val embedded: Long, val pending: Long)
 
+/** Marks the measurement hook of the mobile indexing study; not part of the API, and not on main. */
+@RequiresOptIn(message = "Measurement hook of the mobile indexing study; not part of the kvid API.")
+annotation class KvidMeasurementApi
+
+/** Receives the duration of one part of a [Kvid.indexVectors] call; see [Kvid.vectorIndexMarks]. */
+@KvidMeasurementApi
+fun interface VectorIndexMarks {
+    fun mark(part: String, nanos: Long)
+}
+
 /** Result of one [Kvid.indexVectors] call. */
 data class VectorIndexReport(val embedded: Int, val pending: Long)
 

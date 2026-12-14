@@ -214,7 +214,7 @@ internal fun latencySummary(callMs: List<Double>, tokens: List<Int>, prefix: Str
     return parts.joinToString(" ")
 }
 
-private val FLAGS = setOf("sort", "arena", "pattern", "latency")
+private val FLAGS = setOf("sort", "arena", "pattern", "latency", "marks")
 private val COUNTS = setOf("notes", "batch", "maxTokens", "threads", "outer", "chunk")
 private val NON_NEGATIVE = setOf("warmup", "edits", "queries", "pause")
 private val CHOICES = mapOf("corpus" to setOf("m3", "mixed"), "ep" to setOf("cpu", "xnnpack"))

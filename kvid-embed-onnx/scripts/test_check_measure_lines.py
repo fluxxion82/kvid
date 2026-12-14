@@ -65,6 +65,28 @@ def samples_lines(series=None, epoch=EPOCH):
     return lines
 
 
+# marks=on: the parts of each edit's indexVectors call. With the saves 8.0, 17.0, 26.0 and 35.0 above, every edit
+# has spec 0.10, lookup 0.50, write 1.00, status 0.30 and residual 0.10, so the store's parts are 1.90 and embed the rest.
+MARKS_CONFIG = "corpus=mixed+notes=8+model=bge-fp32+edits=4+queries=4+pause=1+marks=on"
+MARKS_FIELDS = (
+    "edit_marks=on edit_store_p50_ms=1.90 edit_store_p95_ms=1.90 edit_part_spec_p50_ms=0.10 edit_part_spec_p95_ms=0.10 "
+    "edit_part_lookup_p50_ms=0.50 edit_part_lookup_p95_ms=0.50 edit_part_embed_p50_ms=15.00 edit_part_embed_p95_ms=33.00 "
+    "edit_part_write_p50_ms=1.00 edit_part_write_p95_ms=1.00 edit_part_status_p50_ms=0.30 edit_part_status_p95_ms=0.30 "
+    "edit_part_residual_p50_ms=0.10 edit_part_residual_p95_ms=0.10"
+)
+MARKS_SERIES = dict(
+    SERIES,
+    edit_part_spec_ms="0.10,0.10,0.10,0.10", edit_part_lookup_ms="0.50,0.50,0.50,0.50",
+    edit_part_embed_ms="6.00,15.00,24.00,33.00", edit_part_write_ms="1.00,1.00,1.00,1.00",
+    edit_part_status_ms="0.30,0.30,0.30,0.30", edit_part_residual_ms="0.10,0.10,0.10,0.10",
+    edit_store_ms="1.90,1.90,1.90,1.90",
+)
+
+
+def marks_line(fields=MARKS_FIELDS):
+    return index_line(config=MARKS_CONFIG, edits=EDIT_FIELDS + " " + fields)
+
+
 TUNE_LINE = (
     f"[kvid-embedding-tune] platform=test config=corpus=mixed+notes=10+model=bge-fp32 model=m open_epoch_ms={EPOCH} "
     "open_ms=800.0 notes=10 phase_start_s=open:0.0,embed:1.0,close:2.0,idle:2.1,end:7.1 "
@@ -178,6 +200,48 @@ class CheckerTest(unittest.TestCase):
     def test_the_lifecycle_peak_must_be_the_highest_reading(self):
         line = index_line(mem=MEM_INDEX.replace("mem_after_index_kb=380", "mem_after_index_kb=420"))
         self.assertFails([line] + samples_lines(), "mem_after_index_kb=420 exceeds mem_lifecycle_peak_kb=410")
+
+    def test_marks_pass(self):
+        self.assertPasses([marks_line()] + samples_lines(MARKS_SERIES))
+
+    def test_parts_must_add_up_to_the_save(self):
+        series = dict(MARKS_SERIES, edit_part_embed_ms="6.00,15.00,24.00,30.00")
+        line = marks_line(MARKS_FIELDS.replace("edit_part_embed_p95_ms=33.00", "edit_part_embed_p95_ms=30.00"))
+        self.assertFails([line] + samples_lines(series), "edit 4: the parts add up to 32.00 ms, edit_save_ms is 35.0")
+
+    def test_store_parts_must_add_up_to_the_store_series(self):
+        series = dict(MARKS_SERIES, edit_store_ms="1.90,1.90,1.90,2.50")
+        line = marks_line(MARKS_FIELDS.replace("edit_store_p95_ms=1.90", "edit_store_p95_ms=2.50"))
+        self.assertFails([line] + samples_lines(series), "edit 4: edit_store_ms is 2.50 but spec, lookup, write and status add up to 1.90")
+
+    def test_a_wrong_part_percentile_fails(self):
+        line = marks_line(MARKS_FIELDS.replace("edit_part_lookup_p95_ms=0.50", "edit_part_lookup_p95_ms=9.99"))
+        self.assertFails([line] + samples_lines(MARKS_SERIES), "edit_part_lookup_p95_ms=9.99 but the samples give 0.50")
+
+    def test_a_missing_part_series_fails(self):
+        series = {k: v for k, v in MARKS_SERIES.items() if k != "edit_part_status_ms"}
+        self.assertFails([marks_line()] + samples_lines(series), "samples edit_part_status_ms: missing")
+
+    def test_a_negative_residual_passes_and_a_negative_part_fails(self):
+        series = dict(MARKS_SERIES, edit_part_residual_ms="-0.10,0.10,0.10,0.10", edit_part_embed_ms="6.20,15.00,24.00,33.00")
+        self.assertPasses([marks_line()] + samples_lines(series))
+        series = dict(MARKS_SERIES, edit_part_lookup_ms="-0.50,0.50,0.50,0.50")
+        self.assertFails([marks_line()] + samples_lines(series), "samples edit_part_lookup_ms: malformed values")
+
+    def test_marks_fields_without_the_setting_fail(self):
+        line = index_line(edits=EDIT_FIELDS + " " + MARKS_FIELDS)
+        self.assertFails([line] + samples_lines(), "marks fields without marks=on")
+
+    def test_marks_series_without_the_setting_fail(self):
+        self.assertFails([index_line()] + samples_lines(MARKS_SERIES), "not expected with these settings")
+
+    def test_the_setting_without_marks_fields_fails(self):
+        line = index_line(config=MARKS_CONFIG)
+        self.assertFails([line] + samples_lines(MARKS_SERIES), "edit_marks=None with marks=on in config")
+
+    def test_marks_off_is_a_line_without_marks(self):
+        line = index_line(config="corpus=mixed+notes=8+model=bge-fp32+edits=4+queries=4+pause=1+marks=off")
+        self.assertPasses([line] + samples_lines())
 
     def test_malformed_samples_lines_fail_without_a_crash(self):
         lines = samples_lines() + [f"[kvid-index-samples] open_epoch_ms={EPOCH} series=edit_kind values=put"]

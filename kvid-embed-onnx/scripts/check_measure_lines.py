@@ -28,6 +28,12 @@ The invariants (mobile indexing study, answer-5 measurements):
   - the nearest-rank p50 and p95 recomputed from them equal the line's, overall for every timed series and,
     for edit_total_ and edit_save_, per token-length bucket (le64: 1 to 64 tokens, le128: 65 to 128, le256:
     129 to 256, gt256: above), with each bucket's count; a bucket without values prints no fields.
+  - with marks=on in config (the parts of each edit's indexVectors call): edit_marks=on on the line; one
+    series edit_part_<part>_ms for spec, lookup, embed, write, status and residual, in milliseconds with two
+    decimals (residual may be negative), and edit_store_ms, the store's parts together (spec, lookup, write
+    and status); for every edit the six parts add up to its edit_save_ms within rounding (0.1 ms) and the four
+    store parts to its edit_store_ms (0.03 ms); the p50 and p95 of each part and of edit_store_ equal the
+    line's. Without marks=on the line must not carry edit_marks or those series.
 The tuning line's by-length latency fields (latency=on) have no samples and are not recomputed.
 Needs only the Python standard library.
 """
@@ -47,6 +53,11 @@ TIMED = {
 }
 BUCKETED = ["edit_total_", "edit_save_"]
 MS = re.compile(r"^\d+\.\d$")
+MS2 = re.compile(r"^-?\d+\.\d\d$")
+PARTS = ["spec", "lookup", "embed", "write", "status", "residual"]
+STORE_PARTS = ["spec", "lookup", "write", "status"]
+ACCOUNTING_TOLERANCE_MS = 0.1  # six parts printed to 0.01 ms against a save printed to 0.1 ms
+STORE_TOLERANCE_MS = 0.03  # four parts and their sum, each printed to 0.01 ms
 COUNT = re.compile(r"^\d+$")
 
 
@@ -110,13 +121,79 @@ def read_samples(lines):
     return out, malformed
 
 
+def flag(config, key):
+    """The value of an on/off setting in config, or None when it is absent."""
+    for item in re.split(r"[,+]", config):
+        name, _, value = item.partition("=")
+        if name.strip() == key:
+            return value.strip()
+    return None
+
+
+def marks_on(config):
+    return setting(config, "edits") > 0 and flag(config, "marks") == "on"
+
+
 def expected_series(config):
     names = []
     if setting(config, "queries") > 0:
         names += [p + "ms" for p in TIMED["queries"]]
     if setting(config, "edits") > 0:
         names += [p + "ms" for p in TIMED["edits"]] + ["edit_tokens", "edit_kind"]
+    if marks_on(config):
+        names += [f"edit_part_{part}_ms" for part in PARTS] + ["edit_store_ms"]
     return names
+
+
+def compare_percentiles2(f, prefix, numbers, problems):
+    for p, label in ((0.5, "p50"), (0.95, "p95")):
+        printed = f.get(f"{prefix}{label}_ms")
+        recomputed = f"{nearest_rank(numbers, p):.2f}"
+        if printed != recomputed:
+            problems.append(f"{prefix}{label}_ms={printed} but the samples give {recomputed}")
+
+
+def check_marks(f, config, series, problems):
+    if flag(config, "marks") not in (None, "on", "off"):
+        problems.append(f"config: marks={flag(config, 'marks')} is not on or off")
+    if not marks_on(config):
+        extra = sorted(k for k in f if k == "edit_marks" or k.startswith("edit_part_") or k.startswith("edit_store_"))
+        if extra:
+            problems.append(f"marks fields without marks=on: {extra[:3]}")
+        return
+    if f.get("edit_marks") != "on":
+        problems.append(f"edit_marks={f.get('edit_marks')} with marks=on in config")
+    parts = {}
+    for part in PARTS:
+        values = series.get(f"edit_part_{part}_ms")
+        if values is None:
+            return
+        bad = [v for v in values if not MS2.match(v) or (part != "residual" and v.startswith("-"))]
+        if bad:
+            problems.append(f"samples edit_part_{part}_ms: malformed values {bad[:3]}")
+            return
+        parts[part] = [float(v) for v in values]
+        compare_percentiles2(f, f"edit_part_{part}_", parts[part], problems)
+    count = len(parts["spec"])
+    stored = series.get("edit_store_ms")
+    if stored is None:
+        return
+    if any(not MS2.match(v) or v.startswith("-") for v in stored):
+        problems.append("samples edit_store_ms: malformed values")
+        return
+    store = [float(v) for v in stored]
+    compare_percentiles2(f, "edit_store_", store, problems)
+    off = [i for i in range(count) if abs(sum(parts[part][i] for part in STORE_PARTS) - store[i]) > STORE_TOLERANCE_MS + 1e-9]
+    if off:
+        problems.append(f"edit {off[0] + 1}: edit_store_ms is {stored[off[0]]} but spec, lookup, write and status add up to "
+                        f"{sum(parts[part][off[0]] for part in STORE_PARTS):.2f} ({len(off)} edits differ)")
+    saves = series.get("edit_save_ms")
+    if saves is not None:
+        off = [i for i in range(count) if abs(sum(parts[part][i] for part in PARTS) - float(saves[i])) > ACCOUNTING_TOLERANCE_MS + 1e-9]
+        if off:
+            i = off[0]
+            problems.append(f"edit {i + 1}: the parts add up to {sum(parts[part][i] for part in PARTS):.2f} ms, "
+                            f"edit_save_ms is {saves[i]} ({len(off)} edits differ)")
 
 
 def compare_percentiles(f, prefix, numbers, problems):
@@ -164,6 +241,8 @@ def check_samples(f, config, samples, problems):
             first = next(j for j in range(len(kinds)) if kinds[j] != expected[j])
             problems.append(f"samples edit_kind: not alternating from update (value {first + 1} is {kinds[first]}; "
                             f"{kinds.count('put')} put, {kinds.count('update')} update)")
+
+    check_marks(f, config, series, problems)
 
     tokens = series.get("edit_tokens")
     if tokens is not None:

@@ -5,7 +5,9 @@ package com.kvid.embed
 import com.kvid.store.DocumentId
 import com.kvid.store.FindOptions
 import com.kvid.store.Kvid
+import com.kvid.store.KvidMeasurementApi
 import com.kvid.store.MatchMode
+import com.kvid.store.VectorIndexMarks
 import com.kvid.store.VectorIndexReport
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelAndJoin
@@ -56,7 +58,13 @@ import kotlin.time.TimeSource
  *   existing one (`update`), each followed by `indexVectors` for that note alone. It reports p50 and p95 of
  *   the write, of embedding and saving the vector (`edit_save_`), and of both together (`edit_total_`),
  *   overall and by token length. The texts are `mixed`-length notes from a separate seed; 5 warm-up edits
- *   are not counted.
+ *   are not counted;
+ * - `marks=on` (default off; planning: docs/plans/targeted-vector-save.md, step 1): the edits run with
+ *   [Kvid.vectorIndexMarks] set, and the line adds `edit_marks=on` and p50 and p95, to two decimals, of each
+ *   part of the `indexVectors` call (`edit_part_spec_`, `_lookup_`, `_embed_`, `_write_`, `_status_`), of
+ *   the call's time outside them (`edit_part_residual_`) and of the store's parts together (`edit_store_`:
+ *   every marked part but `embed`), with one samples series per part and one for the store's parts together. Lines with marks are not pooled with
+ *   lines without.
  *
  * `open_epoch_ms` is the wall-clock time at the open, and `phase_start_s` each phase's start in seconds from
  * it, for lining the line up with a driver's thermal readings. After the result line, one
@@ -105,6 +113,7 @@ class IndexingMeasurementTest {
         val edits = settings["edits"]?.toInt() ?: 0
         val queries = settings["queries"]?.toInt() ?: 0
         val pause = settings["pause"]?.toInt() ?: 0
+        val editMarks = flag("marks", false)
         val notes = when (val corpus = settings["corpus"] ?: "mixed") {
             "m3" -> SyntheticNotes().take(total).toList()
             "mixed" -> mixedLengthNotes(total)
@@ -175,7 +184,7 @@ class IndexingMeasurementTest {
                             if (edits > 0) {
                                 sampler.phase = Phase.EDITS
                                 marks["edits"] = now()
-                                editPhase = measureEdits(store, opened, ids, tokenizer, model, outer, edits)
+                                editPhase = measureEdits(store, opened, ids, tokenizer, model, outer, edits, editMarks)
                                 sampler.reading()
                             }
                         } finally {
@@ -238,6 +247,7 @@ private fun List<Double>.formatted() = map { fmt("%.1f", it) }
  * Persisted edits against [store]: alternately a new note and new text for one of [ids], each followed by
  * `indexVectors` for that note alone, timed separately; the first [EDIT_WARMUP] are not counted.
  */
+@OptIn(KvidMeasurementApi::class)
 private suspend fun measureEdits(
     store: Kvid,
     embedder: OnnxEmbedder,
@@ -245,7 +255,8 @@ private suspend fun measureEdits(
     tokenizer: BertTokenizer,
     model: BertEmbeddingModel,
     outer: Int,
-    count: Int
+    count: Int,
+    marks: Boolean
 ): PhaseResult {
     val texts = mixedLengthNotes(count + EDIT_WARMUP, seed = 20261111)
     val random = Random(20261111)
@@ -253,28 +264,62 @@ private suspend fun measureEdits(
     val saves = ArrayList<Double>()
     val tokens = ArrayList<Int>()
     val kinds = ArrayList<String>()
-    texts.forEachIndexed { i, text ->
-        val writeMs = timedMs { if (i % 2 == 0) store.put(text) else store.update(ids[random.nextInt(ids.size)], text) }
-        var report: VectorIndexReport? = null
-        val saveMs = timedMs { report = store.indexVectors(embedder, batchSize = outer, maxDocuments = 1) }
-        check(report!!.embedded == 1 && report!!.pending == 0L) { "edit $i embedded ${report!!.embedded} with ${report!!.pending} pending" }
-        if (i >= EDIT_WARMUP) {
-            writes += writeMs
-            saves += saveMs
-            tokens += tokenizer.encode(text, model.maxInputTokens).ids.size
-            kinds += if (i % 2 == 0) "put" else "update"
+    // With marks=on: per counted edit, the milliseconds of each part of its indexVectors call, and what they leave over.
+    val parts = EDIT_PARTS.associateWith { ArrayList<Double>() }
+    val nanos = HashMap<String, Long>()
+    if (marks) store.vectorIndexMarks = VectorIndexMarks { part, n -> nanos[part] = (nanos[part] ?: 0L) + n }
+    try {
+        texts.forEachIndexed { i, text ->
+            val writeMs = timedMs { if (i % 2 == 0) store.put(text) else store.update(ids[random.nextInt(ids.size)], text) }
+            var report: VectorIndexReport? = null
+            nanos.clear()
+            val saveMs = timedMs { report = store.indexVectors(embedder, batchSize = outer, maxDocuments = 1) }
+            check(report!!.embedded == 1 && report!!.pending == 0L) { "edit $i embedded ${report!!.embedded} with ${report!!.pending} pending" }
+            if (i >= EDIT_WARMUP) {
+                writes += writeMs
+                saves += saveMs
+                tokens += tokenizer.encode(text, model.maxInputTokens).ids.size
+                kinds += if (i % 2 == 0) "put" else "update"
+                if (marks) {
+                    check(nanos.keys == MARKED_PARTS) { "edit $i marked ${nanos.keys}, expected $MARKED_PARTS" }
+                    var marked = 0.0
+                    for (part in MARKED_PARTS) {
+                        val ms = nanos.getValue(part) / 1e6
+                        parts.getValue(part) += ms
+                        marked += ms
+                    }
+                    parts.getValue("residual") += saveMs - marked
+                }
+            }
         }
+    } finally {
+        if (marks) store.vectorIndexMarks = null
     }
     val totals = writes.indices.map { writes[it] + saves[it] }
-    return PhaseResult(
-        "edits=$count ${percentiles(writes, "edit_write_")} ${latencySummary(saves, tokens, "edit_save_")} " +
-            latencySummary(totals, tokens, "edit_total_"),
-        listOf(
-            "edit_total_ms" to totals.formatted(), "edit_save_ms" to saves.formatted(), "edit_write_ms" to writes.formatted(),
-            "edit_tokens" to tokens.map { it.toString() }, "edit_kind" to kinds
-        )
+    var fields = "edits=$count ${percentiles(writes, "edit_write_")} ${latencySummary(saves, tokens, "edit_save_")} " +
+        latencySummary(totals, tokens, "edit_total_")
+    val series = mutableListOf(
+        "edit_total_ms" to totals.formatted(), "edit_save_ms" to saves.formatted(), "edit_write_ms" to writes.formatted(),
+        "edit_tokens" to tokens.map { it.toString() }, "edit_kind" to kinds
     )
+    if (marks) {
+        // Store work is every marked part but the embedder's call; the residual is reported beside it, not in it.
+        val storeWork = saves.indices.map { i -> STORE_PARTS.sumOf { parts.getValue(it)[i] } }
+        fields += " edit_marks=on ${percentiles2(storeWork, "edit_store_")} " + EDIT_PARTS.joinToString(" ") { percentiles2(parts.getValue(it), "edit_part_${it}_") }
+        series += EDIT_PARTS.map { "edit_part_${it}_ms" to parts.getValue(it).map { v -> fmt("%.2f", v) } }
+        series += "edit_store_ms" to storeWork.map { v -> fmt("%.2f", v) }
+    }
+    return PhaseResult(fields, series)
 }
+
+/** The parts [Kvid.indexVectors] marks, in call order; `residual` is the call's time outside them. */
+private val MARKED_PARTS = linkedSetOf("spec", "lookup", "embed", "write", "status")
+private val STORE_PARTS = listOf("spec", "lookup", "write", "status")
+private val EDIT_PARTS = MARKED_PARTS + "residual"
+
+/** `<prefix>p50_ms` and `<prefix>p95_ms` of [values], to two decimals: the store's parts are often under a millisecond. */
+private fun percentiles2(values: List<Double>, prefix: String): String =
+    "${prefix}p50_ms=${fmt("%.2f", percentile(values, 0.5))} ${prefix}p95_ms=${fmt("%.2f", percentile(values, 0.95))}"
 
 /**
  * Queries of 2 to 6 words from [NOTE_WORDS] against [store], each of the four calls timed, in the order of
@@ -319,5 +364,5 @@ private const val QUERY_WARMUP = 5
 
 /** The settings IndexingMeasurementTest accepts. */
 internal val INDEX_SETTINGS = setOf(
-    "corpus", "notes", "model", "maxTokens", "batch", "threads", "ep", "sort", "arena", "pattern", "outer", "chunk", "edits", "queries", "pause"
+    "corpus", "notes", "model", "maxTokens", "batch", "threads", "ep", "sort", "arena", "pattern", "outer", "chunk", "edits", "queries", "pause", "marks"
 )
