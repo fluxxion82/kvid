@@ -1,0 +1,28 @@
+[kvid-error-check] store created
+[kvid-error-check] control: update of an existing document returned version 2
+[kvid-error-check] calling update of an unknown id inside do/catch
+Exception doesn't match @Throws-specified class list and thus isn't propagated from Kotlin to Objective-C/Swift as NSError.
+It is considered unexpected and unhandled instead. Program will be terminated.
+Uncaught Kotlin exception: com.kvid.store.KvidException.NotFound: no such document: no-such-document
+    at 0   kvid-error-check-core               0x104c1d1a7        kfun:com.kvid.store.KvidException.NotFound#<init>(kotlin.String){} + 39 
+    at 1   kvid-error-check-core               0x104bf689b        kfun:com.kvid.store.Kvid.Session.Kvid$Session$update$2.invoke#internal + 1171 
+    at 2   kvid-error-check-core               0x104bf4d9b        kfun:com.kvid.store.Kvid.Session.$transactionCOROUTINE$6.invokeSuspend#internal + 1547 
+    at 3   kvid-error-check-core               0x104a5abaf        kfun:kotlin.coroutines.native.internal.BaseContinuationImpl#resumeWith(kotlin.Result<kotlin.Any?>){} + 175 
+    at 4   kvid-error-check-core               0x104b932cf        kfun:kotlinx.coroutines.internal#resumeCancellableWithInternal__at__kotlin.coroutines.Continuation<0:0>(kotlin.Result<0:0>){0§<kotlin.Any?>} + 1855 
+    at 5   kvid-error-check-core               0x104b66d17        kfun:kotlinx.coroutines.DispatchedCoroutine#afterResume(kotlin.Any?){} + 303 
+    at 6   kvid-error-check-core               0x104b6642b        kfun:kotlinx.coroutines.AbstractCoroutine#resumeWith(kotlin.Result<1:0>){} + 231 
+    at 7   kvid-error-check-core               0x104a5acfb        kfun:kotlin.coroutines.native.internal.BaseContinuationImpl#resumeWith(kotlin.Result<kotlin.Any?>){} + 507 
+    at 8   kvid-error-check-core               0x104b94817        kfun:kotlinx.coroutines.DispatchedTask#run(){} + 847 
+    at 9   kvid-error-check-core               0x104b95edb        kfun:kotlinx.coroutines.internal.LimitedDispatcher.Worker.run#internal + 231 
+    at 10  kvid-error-check-core               0x104baa6ff        kfun:kotlinx.coroutines.MultiWorkerDispatcher.MultiWorkerDispatcher$workerRunLoop$1.$invokeCOROUTINE$0.invokeSuspend#internal + 1291 
+    at 11  kvid-error-check-core               0x104a5abaf        kfun:kotlin.coroutines.native.internal.BaseContinuationImpl#resumeWith(kotlin.Result<kotlin.Any?>){} + 175 
+    at 12  kvid-error-check-core               0x104b94817        kfun:kotlinx.coroutines.DispatchedTask#run(){} + 847 
+    at 13  kvid-error-check-core               0x104b717a7        kfun:kotlinx.coroutines.EventLoopImplBase#processNextEvent(){}kotlin.Long-impl + 1159 
+    at 14  kvid-error-check-core               0x104ba34d7        kfun:kotlinx.coroutines#runBlocking(kotlin.coroutines.CoroutineContext;kotlin.coroutines.SuspendFunction1<kotlinx.coroutines.CoroutineScope,0:0>){0§<kotlin.Any?>}0:0 + 2247 
+    at 15  kvid-error-check-core               0x104ba9dc3        kfun:kotlinx.coroutines.MultiWorkerDispatcher.MultiWorkerDispatcher$1.MultiWorkerDispatcher$1$invoke$$inlined$apply$1.$<bridge-DN>invoke(){}#internal + 227 
+    at 16  kvid-error-check-core               0x104cdbd47        _ZN6Worker19processQueueElementEb + 1295 
+    at 17  kvid-error-check-core               0x104cdb787        _ZN12_GLOBAL__N_113workerRoutineEPv + 119 
+    at 18  libsystem_pthread.dylib             0x1053c667f        _pthread_start + 103 
+    at 19  libsystem_pthread.dylib             0x1053c1a87        thread_start + 7 
+Child process terminated with signal 6: Abort trap
+exit status: 134

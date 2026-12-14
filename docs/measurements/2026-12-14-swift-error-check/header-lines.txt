@@ -1,0 +1,47 @@
+KvidCore.h (kvid-core/build/XCFrameworks/release/KvidCore.xcframework/ios-arm64-simulator/KvidCore.framework/Headers), built at 49d34fc
+
+lines 2086-2092, Kvid.update:
+
+/** Creates a new version with exactly the supplied fields; nothing is inherited from the previous version.
+ *
+ * @note This method converts instances of CancellationException to errors.
+ * Other uncaught Kotlin exceptions are fatal.
+*/
+- (void)updateId:(NSString *)id text:(NSString *)text options:(KvidCorePutOptions *)options completionHandler:(void (^)(KvidCoreLong * _Nullable, NSError * _Nullable))completionHandler __attribute__((swift_name("update(id:text:options:completionHandler:)")));
+
+lines 2145 and 2152, Kvid.Companion.create and open (each preceded by the same note):
+- (void)createPath:(NSString *)path options:(KvidCoreStoreOptions *)options completionHandler:(void (^)(KvidCoreKvid * _Nullable, NSError * _Nullable))completionHandler __attribute__((swift_name("create(path:options:completionHandler:)")));
+ *
+ * @note This method converts instances of CancellationException to errors.
+ * Other uncaught Kotlin exceptions are fatal.
+*/
+- (void)openPath:(NSString *)path options:(KvidCoreStoreOptions *)options completionHandler:(void (^)(KvidCoreKvid * _Nullable, NSError * _Nullable))completionHandler __attribute__((swift_name("open(path:options:completionHandler:)")));
+
+Suspend functions in this header (completionHandler): 89. Notes "converts instances of CancellationException to errors": 89. Notes naming any other exception class: 0.
+
+KvidEmbed.h (kvid-embed-onnx-ios-framework/build/XCFrameworks/release/KvidEmbed.xcframework/ios-arm64-simulator/KvidEmbed.framework/Headers), built at 49d34fc
+
+lines 1873-1877, OnnxEmbedder.Companion.open:
+/**
+ * @note This method converts instances of CancellationException to errors.
+ * Other uncaught Kotlin exceptions are fatal.
+*/
+- (void)openModelPath:(NSString *)modelPath vocabPath:(NSString *)vocabPath model:(KvidEmbedBertEmbeddingModel *)model options:(KvidEmbedOnnxOptions *)options completionHandler:(void (^)(KvidEmbedOnnxEmbedder * _Nullable, NSError * _Nullable))completionHandler __attribute__((swift_name("open(modelPath:vocabPath:model:options:completionHandler:)")));
+
+lines 1857-1861, OnnxEmbedder.embed:
+/**
+ * @note This method converts instances of CancellationException to errors.
+ * Other uncaught Kotlin exceptions are fatal.
+*/
+- (void)embedTexts:(NSArray<NSString *> *)texts completionHandler:(void (^)(NSArray<KvidEmbedKotlinFloatArray *> * _Nullable, NSError * _Nullable))completionHandler __attribute__((swift_name("embed(texts:completionHandler:)")));
+
+lines 2327-2333, Kvid.update as exported by KvidEmbed:
+
+/** Creates a new version with exactly the supplied fields; nothing is inherited from the previous version.
+ *
+ * @note This method converts instances of CancellationException to errors.
+ * Other uncaught Kotlin exceptions are fatal.
+*/
+- (void)updateId:(NSString *)id text:(NSString *)text options:(KvidEmbedPutOptions *)options completionHandler:(void (^)(KvidEmbedLong * _Nullable, NSError * _Nullable))completionHandler __attribute__((swift_name("update(id:text:options:completionHandler:)")));
+
+Suspend functions in this header (completionHandler): 91. Notes "converts instances of CancellationException to errors": 91. Notes naming any other exception class: 0.

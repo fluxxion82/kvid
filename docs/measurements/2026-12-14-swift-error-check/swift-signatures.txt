@@ -1,0 +1,18 @@
+Swift view of the two frameworks, from: xcrun swift-synthesize-interface -module-name <Module> -F <xcframework>/ios-arm64-simulator -target arm64-apple-ios15.1-simulator (Xcode 27.1, Swift 6.4). Line numbers are those of the generated interface.
+
+KvidEmbed:
+2212: func embed(texts: [String]) async throws -> [KotlinFloatArray]
+2247: open func embed(texts: [String]) async throws -> [KotlinFloatArray]
+2270: open func open(modelPath: String, vocabPath: String, model: BertEmbeddingModel, options: OnnxOptions) async throws -> OnnxEmbedder
+2908: open func update(id: String, text: String, options: PutOptions) async throws -> KotlinLong
+2993: open func create(path: String, options: StoreOptions) async throws -> Kvid
+3007: open func open(path: String, options: StoreOptions) async throws -> Kvid
+3604: func update(id: String, text: String, options: PutOptions) async throws -> KotlinLong
+
+KvidCore:
+2647: open func update(id: String, text: String, options: PutOptions) async throws -> KotlinLong
+2732: open func create(path: String, options: StoreOptions) async throws -> Kvid
+2746: open func open(path: String, options: StoreOptions) async throws -> Kvid
+3343: func update(id: String, text: String, options: PutOptions) async throws -> KotlinLong
+
+Functions declared 'async throws': KvidEmbed 91, KvidCore 89.

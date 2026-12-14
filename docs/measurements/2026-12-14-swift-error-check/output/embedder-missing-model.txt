@@ -1,0 +1,27 @@
+[kvid-error-check] model file exists: false; vocab file exists: true
+[kvid-error-check] calling OnnxEmbedder.open inside do/catch
+Exception doesn't match @Throws-specified class list and thus isn't propagated from Kotlin to Objective-C/Swift as NSError.
+It is considered unexpected and unhandled instead. Program will be terminated.
+Uncaught Kotlin exception: kotlin.IllegalArgumentException: model file 'no-such-model.onnx' does not exist or is not a readable file
+    at 0   kvid-error-check-embed              0x1044262c7        kfun:com.kvid.embed.OnnxEmbedder.Companion.requireReadableFile#internal + 1323 
+    at 1   kvid-error-check-embed              0x1044224cb        kfun:com.kvid.embed.OnnxEmbedder.Companion.$openBlockingCOROUTINE$2.invokeSuspend#internal + 939 
+    at 2   kvid-error-check-embed              0x1044266fb        kfun:com.kvid.embed.OnnxEmbedder.Companion.OnnxEmbedder$Companion$openTimed$2.$invokeCOROUTINE$0.invokeSuspend#internal + 711 
+    at 3   kvid-error-check-embed              0x10442696f        kfun:com.kvid.embed.OnnxEmbedder.Companion.OnnxEmbedder$Companion$openTimed$2.invoke#internal + 275 
+    at 4   kvid-error-check-embed              0x10423107b        kfun:kotlin.coroutines.intrinsics.createCoroutineUnintercepted$$inlined$createCoroutineFromSuspendFunction$2.invokeSuspend#internal + 363 
+    at 5   kvid-error-check-embed              0x1042302c3        kfun:kotlin.coroutines.native.internal.BaseContinuationImpl#resumeWith(kotlin.Result<kotlin.Any?>){} + 175 
+    at 6   kvid-error-check-embed              0x10430f917        kfun:kotlinx.coroutines.DispatchedTask#run(){} + 851 
+    at 7   kvid-error-check-embed              0x104310fdf        kfun:kotlinx.coroutines.internal.LimitedDispatcher.Worker.run#internal + 231 
+    at 8   kvid-error-check-embed              0x1043256ff        kfun:kotlinx.coroutines.MultiWorkerDispatcher.MultiWorkerDispatcher$workerRunLoop$1.$invokeCOROUTINE$0.invokeSuspend#internal + 1059 
+    at 9   kvid-error-check-embed              0x104325963        kfun:kotlinx.coroutines.MultiWorkerDispatcher.MultiWorkerDispatcher$workerRunLoop$1.invoke#internal + 275 
+    at 10  kvid-error-check-embed              0x10423107b        kfun:kotlin.coroutines.intrinsics.createCoroutineUnintercepted$$inlined$createCoroutineFromSuspendFunction$2.invokeSuspend#internal + 363 
+    at 11  kvid-error-check-embed              0x1042302c3        kfun:kotlin.coroutines.native.internal.BaseContinuationImpl#resumeWith(kotlin.Result<kotlin.Any?>){} + 175 
+    at 12  kvid-error-check-embed              0x10430f917        kfun:kotlinx.coroutines.DispatchedTask#run(){} + 851 
+    at 13  kvid-error-check-embed              0x1042ec8b7        kfun:kotlinx.coroutines.EventLoopImplBase#processNextEvent(){}kotlin.Long-impl + 1159 
+    at 14  kvid-error-check-embed              0x10431e5c3        kfun:kotlinx.coroutines#runBlocking(kotlin.coroutines.CoroutineContext;kotlin.coroutines.SuspendFunction1<kotlinx.coroutines.CoroutineScope,0:0>){0§<kotlin.Any?>}0:0 + 2239 
+    at 15  kvid-error-check-embed              0x104324eab        kfun:kotlinx.coroutines.MultiWorkerDispatcher.MultiWorkerDispatcher$1.MultiWorkerDispatcher$1$invoke$$inlined$apply$1.$<bridge-DN>invoke(){}#internal + 227 
+    at 16  kvid-error-check-embed              0x1044dedc3        _ZN6Worker19processQueueElementEb + 1295 
+    at 17  kvid-error-check-embed              0x1044de803        _ZN12_GLOBAL__N_113workerRoutineEPv + 119 
+    at 18  libsystem_pthread.dylib             0x1071e667f        _pthread_start + 103 
+    at 19  libsystem_pthread.dylib             0x1071e1a87        thread_start + 7 
+Child process terminated with signal 6: Abort trap
+exit status: 134
