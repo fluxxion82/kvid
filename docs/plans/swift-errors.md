@@ -173,7 +173,9 @@ Each negative case is its own process, built against each framework that exports
 
 ## State of CI
 
-The iOS job could not download the pinned ONNX Runtime archive on December 14: its host served a certificate that does not match its name, and the job's cache had expired. Two runs failed at that step. Whether it has recovered is not checked here. Until it has, the Mac's local check is the evidence for iOS.
+The iOS job could not download the pinned ONNX Runtime archive on December 14: its host served a certificate that does not match its name, and the job's cache had expired. Every run on four branches failed at that step.
+
+**Fixed on December 14.** The build now tries the pinned URL and then a mirror, a copy of the archive attached to the release `third-party-onnxruntime-c-1.30.0` of this repository; the pinned SHA-256 and size decide whatever the source (`main` at `80bb0aa`). The local session uploaded its verified copy and confirmed an anonymous download and a real fallback on the Mac. CI is green on `main` (runs 49408029610 and 49418161228) and the iOS job runs again on every branch. When the pinned archive changes, the mirror needs the new file or the entry must go.
 
 ## Stage 1 as implemented (December 14, cloud session)
 
@@ -186,7 +188,7 @@ The owner gave the go-ahead for step 0 and stage 1 on December 14. Step 0 is the
 - **The inventory:** `swift-api/KvidCore.tsv` (620 members, 88 of them suspend) and `swift-api/KvidEmbed.tsv` (677 and 90), generated from the headers the local session built at `173a9a9`. Plain members are `undecided` until stage 2, and the check runs with `--allow-undecided`.
 - **The check:** `scripts/swift_api_inventory.py`, with 13 tests on fixture headers, including the two negative controls. On the baseline headers it fails every suspend member, as it should before the annotations.
 - **The Swift cases:** `swift-check/errors.swift` and `errors.sh`, run per framework, one process per case with a time limit:
-  - both frameworks: `not-found`, `locked`, `closed`, `transaction-rollback`, `swift-embedder-error`;
+  - both frameworks: `not-found`, `locked`, `closed`, `transaction-rollback` (replaced after its first run, see "Stage 1 in CI"), `swift-embedder-error`;
   - KvidEmbed only: `missing-model`, `embed-after-close`, `closed-embedder-index`.
 - **Not done in stage 1:**
   - the cancellation cases. Step 0 settled what happens, and the README states it;
@@ -194,3 +196,30 @@ The owner gave the go-ahead for step 0 and stage 1 on December 14. Step 0 is the
   - the Android artifact.
 - **Risk:** the Swift code was written without a compiler, from the spellings step 0 verified. The first Mac run may find spelling errors; those come back to the cloud session.
 - **Local checks passed:** python, fixtures and jvm. Kotlin behaviour is unchanged and the existing tests pass.
+
+## Stage 1 in CI (December 14 and 15, cloud session)
+
+With the download fixed, CI's iOS job ran the Swift part of stage 1 for the first time. The Mac's own check is still wanted for the parts CI does not run (`javap`, a Java caller, the Android artifact).
+
+- **The Swift code compiled as written**, against both frameworks and both slices, with no warnings.
+- **The inventory check passes** on both headers of both frameworks: KvidCore 620 members (88 throws, 532 undecided), KvidEmbed 677 (90 throws, 587 undecided).
+- **All cases pass**, each in its own process: 6 for KvidCore and 9 for KvidEmbed (run 49419049670 at `f18a998`).
+- **One case was wrong, and it found a limit of the library.** `transaction-rollback` expected a block written in Swift to stage a write and then fail. The block's first call on the receiver failed instead, with `KvidException.Usage`: "the Transaction receiver must not be shared with other coroutines" (run 49410227399 at `db972c2`).
+
+### Transactions are not usable from Swift
+
+- **Why:** the receiver accepts calls only from the coroutine that runs the block (it compares the caller's `Job`). A call from Swift into a suspend function arrives in a coroutine of its own, so every method of the receiver refuses it.
+- **Since when:** this is how `main` behaves too. Before stage 1 the refusal ended the process; now it arrives in `catch` and the transaction rolls back.
+- **Calling the store's own methods inside the block does not help.** They cannot see that they are inside a transaction, so they wait for the write gate that the transaction holds while it waits for the block. Tried once on the JVM with a caller in an empty context: the call was still waiting when a 3-second limit ended it. That trial is not a committed test.
+- **What the branch now does** (`07d0446`):
+  - `transaction-receiver` requires the `Usage` error in `catch`, an unchanged store and a store that still works;
+  - `transaction-swift-error` requires a block's own error to come back unchanged;
+  - `TransactionForeignCallerTest` reproduces the refusal on every platform with a caller in an empty context, so the limit is checked without a Mac;
+  - the README says not to call `transaction` from Swift and why. Its earlier bullet described blocks as usable; that was never run and was wrong;
+  - `errors.sh` runs every case also after a failure and then names each failed case.
+- **Open decision for the owner: should Swift get transactions, and how?** Until then a Swift app has single atomic writes only. Three ways, none planned yet:
+  1. **Accept calls that carry no `Job`** while the block runs. The existing API then works from Swift unchanged, but the guard against sharing the receiver no longer covers such callers, and the store's own methods inside a block still wait forever.
+  2. **A batch call without a block:** a list of writes applied atomically. Small and safe, but a write cannot depend on a read made inside the same transaction.
+  3. **A handle with explicit commit and rollback.** The most flexible and the largest change to the contract.
+- **Recommendation:** decide with stage 2, since both are about what the Swift surface promises. If one is wanted sooner, option 2 is the smallest that is safe.
+
