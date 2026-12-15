@@ -211,7 +211,7 @@ With the download fixed, CI's iOS job ran the Swift part of stage 1 for the firs
 - **Why:** the receiver accepts calls only from the coroutine that runs the block (it compares the caller's `Job`). A call from Swift into a suspend function arrives in a coroutine of its own, so every method of the receiver refuses it.
 - **Since when:** this is how `main` behaves too. Before stage 1 the refusal ended the process; now it arrives in `catch` and the transaction rolls back.
 - **Calling the store's own methods inside the block does not help.** They cannot see that they are inside a transaction, so they wait for the write gate that the transaction holds while it waits for the block. Tried once on the JVM with a caller in an empty context: the call was still waiting when a 3-second limit ended it. That trial is not a committed test.
-- **What the branch now does** (`07d0446`):
+- **What the branch now does** (`07d0446`, CI run 49432406785 green on every job):
   - `transaction-receiver` requires the `Usage` error in `catch`, an unchanged store and a store that still works;
   - `transaction-swift-error` requires a block's own error to come back unchanged;
   - `TransactionForeignCallerTest` reproduces the refusal on every platform with a caller in an empty context, so the limit is checked without a Mac;
